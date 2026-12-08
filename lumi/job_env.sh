@@ -25,7 +25,7 @@ trap 'rm -rf "$JOBTMP"' EXIT
 
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1   # the model is a local folder (steps 01/02)
 export OMP_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false
-export VLLM_WORKER_MULTIPROC_METHOD=spawn        # tensor-parallel workers (~27B models)
+export VLLM_WORKER_MULTIPROC_METHOD=spawn        # tensor-parallel workers (~27B and 70B models)
 export SRUN_CPUS_PER_TASK=$SLURM_CPUS_PER_TASK
 echo "job ${SLURM_JOB_ID} on $(hostname), $(date -Is), GPUs: ${SLURM_GPUS_ON_NODE:-?}"
 echo "model=$MODEL_KEY path=$MODEL_PATH sif=$SIF out=$PRAGMALAB_OUT smoke=${SMOKE:-0}"

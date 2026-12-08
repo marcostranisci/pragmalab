@@ -28,14 +28,14 @@ which sets the number of GPUs for each model.
 | `qwen2_5_7b_base` | `Qwen/Qwen2.5-7B` | transcript | 1 |
 | `llama3_8b_base` | `meta-llama/Llama-3.1-8B` (gated) | transcript | 1 |
 | `ministral3_8b_base` | `mistralai/Ministral-3-8B-Base-2512` | transcript | 1 |
-| `gemma3_27b_base` / `gemma3_27b` | `google/gemma-3-27b-pt` / `-it` (gated) | transcript / chat | 2 |
+| `llama3_70b_base` / `llama3_70b` | `meta-llama/Llama-3.1-70B` / `-Instruct` (gated) | transcript / chat | 4 |
 | `qwen2_5_32b_base` / `qwen2_5_32b` | `Qwen/Qwen2.5-32B` / `-Instruct` | transcript / chat | 2 |
 | `mistral_small_24b_base` / `mistral_small_24b` | `mistralai/Mistral-Small-24B-Base-2501` / `-Instruct-2501` | transcript / chat | 2 |
 
 The config file is the only model list. `lumi/tools.py list` reads it for the downloads and
 for job sizes (`tensor_parallel_size` = GCDs per job). To add a model, add an entry, then run
-step 01 and a smoke test for it. Llama has no model of about 27B, so the ~27B set uses Gemma 3,
-Qwen2.5 and Mistral Small. The config also has the 8B instruct models (commented out). Enable
+step 01 and a smoke test for it. Llama has no model of about 27B, so the large set is
+Llama 3.1 70B (4 GCDs), Qwen2.5-32B and Mistral Small 24B (2 GCDs each). The config also has the 8B instruct models (commented out). Enable
 them to rerun them in the same LUMI setup as their base models.
 
 Prompts, seeds, sampling (T = 0.7, top-p = 0.95, 1,024 new tokens) and the base-model
@@ -48,9 +48,9 @@ cd /project/project_465003577/$USER && git clone git@github.com:marcostranisci/p
 cd pragmalab && mkdir -p logs && source lumi/config.sh
 
 bash lumi/00_build_container.sh 2>&1 | tee logs/build.log    # or: export SIF=<the llmpedia image>
-# gated models: accept the Llama 3.1 and Gemma 3 licenses on huggingface.co first, then once:
+# gated models: accept the Llama 3.1 8B and 70B licenses on huggingface.co first, then once:
 singularity exec $SIF hf auth login
-bash lumi/01_download_models.sh 2>&1 | tee logs/download.log  # in tmux; ~400 GB in total
+bash lumi/01_download_models.sh 2>&1 | tee logs/download.log  # in tmux; ~640 GB in total
 
 bash lumi/submit_all.sh smoke                  # one short job per model
 grep -h -A3 "SMOKE\|replies/s" logs/smoke-*.out
@@ -59,7 +59,7 @@ squeue --me
 bash lumi/04_upload_lumio.sh                   # after all jobs: prints ALL COMPLETE, then uploads
 ```
 
-- **One or a few models:** `bash lumi/submit_all.sh generate gemma3_27b gemma3_27b_base`.
+- **One or a few models:** `bash lumi/submit_all.sh generate llama3_70b llama3_70b_base`.
 - **Interrupted or timed-out jobs:** submit the same command again. Rows already written are
   skipped.
 - **Only one stage:** `STAGE=follow_up bash lumi/submit_all.sh generate <name>`.
@@ -84,12 +84,12 @@ them unchanged.
   on NVIDIA used bitsandbytes 4-bit. For a same-setup base vs. instruct comparison at 8B, enable
   the commented-out instruct models.
 - **Cost:** a GCD with 7 cores and 60 GB is billed at 0.5 GPU-hours per hour. A ~27B job uses
-  2 GCDs, so it is billed at 1 GPU-hour per hour.
+  2 GCDs, so it is billed at 1 GPU-hour per hour; a 70B job uses 4 GCDs, 2 GPU-hours per hour.
 - **Default system prompts:** chat templates add their own default system text, if they have one
-  (Mistral Small 3 does). This matches how the 8B instruct runs were made.
-- **Ministral 3** needs a recent vLLM and `mistral_common`. Run its smoke test first. Gemma 3 and
-  Ministral 3 are vision-language models: `limit_mm_per_prompt: {image: 0}` skips the vision part.
-- **Tensor parallel problems on MI250X:** if a 2-GCD job hangs at startup, add
+  (Mistral Small 3 does; Llama 3.1 adds a knowledge-cutoff/date line). This matches how the 8B instruct runs were made.
+- **Ministral 3** needs a recent vLLM and `mistral_common`. Run its smoke test first. Ministral 3 is
+  a vision-language model: `limit_mm_per_prompt: {image: 0}` skips the vision part.
+- **Tensor parallel problems on MI250X:** if a 2- or 4-GCD job hangs at startup, add
   `disable_custom_all_reduce: true` to that model's `vllm_kwargs`.
 - **Project / LUMI-O remote:** `lumi/config.sh` uses llmpedia's project (`project_465003577`) and
   its rclone remote. Change them there, and in the `#SBATCH --account` line of

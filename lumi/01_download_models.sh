@@ -2,10 +2,10 @@
 # Download models from Hugging Face into plain folders on scratch, check they load offline,
 # and archive them on LUMI-O. Login node, in tmux, from the repo root:
 #   bash lumi/01_download_models.sh                       every model in lumi/config_lumi.yml
-#   bash lumi/01_download_models.sh gemma3_27b_base ...   only these names
-# Gated models (Llama 3.1, Gemma 3): first accept the license on each model's Hugging Face
+#   bash lumi/01_download_models.sh llama3_70b_base ...   only these names
+# Gated models (Llama 3.1): first accept the license on each model's Hugging Face
 # page, then once:  singularity exec $SIF hf auth login   (the token is kept in $HF_HOME).
-# A model already downloaded and archived is skipped. Sizes: ~16 GB per 8B, 48-65 GB per ~27B.
+# A model already downloaded and archived is skipped. Sizes: ~16 GB per 8B, 48-65 GB per ~27B, ~141 GB per 70B.
 set -euo pipefail
 source "$(dirname "$0")/config.sh"
 cd "$REPO"

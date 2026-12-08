@@ -76,7 +76,7 @@ See the header of the job file for the other options (`MODELS`, `STAGE`,
 
 ## LUMI (AMD MI250X)
 
-`lumi/` runs the base 8B models and the ~27B base/instruct pairs (Gemma 3 27B,
+`lumi/` runs the base 8B models and the large base/instruct pairs (Llama 3.1 70B,
 Qwen2.5-32B, Mistral-Small-24B) on LUMI-G, on the same 600 posts with seeds 42 and 85.
 See [lumi/README.md](lumi/README.md).
 

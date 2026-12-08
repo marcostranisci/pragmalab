@@ -61,17 +61,18 @@ models:
       tokenizer_mode: mistral
       limit_mm_per_prompt: {image: 0}                  # text only: skip the vision encoder
 
-  # --- ~27B pairs, base and instruct, 2 GCDs each (tensor parallel) ----------------------
-  - name: gemma3_27b_base
-    hf_repo_id: "google/gemma-3-27b-pt"                # gated: accept the Gemma license on HF
+  # --- large base/instruct pairs (tensor parallel) ----------------------------------------
+  # Llama has no ~27B model, so the Llama pair is 70B: ~141 GB in bf16, on 4 GCDs (256 GB).
+  - name: llama3_70b_base
+    hf_repo_id: "meta-llama/Llama-3.1-70B"             # gated: accept the license on HF
     prompt_format: transcript
-    tensor_parallel_size: 2
-    vllm_kwargs: {limit_mm_per_prompt: {image: 0}}
-  - name: gemma3_27b
-    hf_repo_id: "google/gemma-3-27b-it"
+    tensor_parallel_size: 4
+    download_exclude: ["original/*"]
+  - name: llama3_70b
+    hf_repo_id: "meta-llama/Llama-3.1-70B-Instruct"    # gated: accept the license on HF
     prompt_format: chat
-    tensor_parallel_size: 2
-    vllm_kwargs: {limit_mm_per_prompt: {image: 0}}
+    tensor_parallel_size: 4
+    download_exclude: ["original/*"]
 
   - name: qwen2_5_32b_base
     hf_repo_id: "Qwen/Qwen2.5-32B"
