@@ -7,7 +7,7 @@
 #SBATCH --gpus-per-node=1
 #SBATCH --cpus-per-task=7
 #SBATCH --mem=60G
-#SBATCH --time=03:00:00
+#SBATCH --time=24:00:00
 #SBATCH --output=logs/%x-%j.out
 # One model per job: first replies, then follow-ups (two processes: vLLM frees GPU memory
 # reliably only on exit). GPUs, cores, memory and time are set by submit_all.sh from the
