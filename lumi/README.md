@@ -63,7 +63,7 @@ bash lumi/04_upload_lumio.sh                   # after all jobs: prints ALL COMP
 - **Interrupted or timed-out jobs:** submit the same command again. Rows already written are
   skipped.
 - **Only one stage:** `STAGE=follow_up bash lumi/submit_all.sh generate <name>`.
-- **Other limit:** `TIME=06:00:00 bash lumi/submit_all.sh generate <name>` (default 24 h, the small-g maximum; billing counts only the time used).
+- **Other limit:** `TIME=06:00:00 bash lumi/submit_all.sh generate <name>` (default 24 h; billing counts only the time used).
 - **After a scratch purge:** `bash lumi/02_stage_models.sh` restores the weights from LUMI-O.
 
 ## Where things are
