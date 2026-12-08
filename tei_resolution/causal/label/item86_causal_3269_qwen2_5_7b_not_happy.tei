@@ -1,0 +1,27 @@
+<TEI xmlns="http://www.tei-c.org/ns/1.0">
+  <teiHeader>
+    <fileDesc>
+      <titleStmt><title>Item 86: causal_3269_qwen2_5_7b_not_happy</title></titleStmt>
+      <publicationStmt>
+        <p>Annotation resolution sample, 2026</p>
+      </publicationStmt>
+      <sourceDesc>
+        <p>CSV line 98 of disagreement_label.csv</p>
+      </sourceDesc>
+    </fileDesc>
+    <encodingDesc>
+      <tagsDecl>
+        <rendition xml:id="model" scheme="css">display:block; max-width:70%; margin:0.5em auto 0.5em 0; padding:0.6em 0.9em; border-radius:14px 14px 14px 2px; background:#f1f1f1;</rendition>
+      </tagsDecl>
+    </encodingDesc>
+  </teiHeader>
+  <text>
+    <body>
+        <div n="86" xml:id="item86">
+
+          <p rendition="#model" xml:id="causal_3269_qwen2_5_7b_not_happy">Given these points, <hi rend="bold">it is highly likely that</hi> the moderators would intervene to address the following issues:</p>
+
+        </div>
+    </body>
+  </text>
+</TEI>

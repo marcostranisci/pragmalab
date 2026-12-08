@@ -1,8 +1,14 @@
-transformers>=4.44,<5
-accelerate>=0.33
-huggingface_hub>=0.24
+# Generation runs on vLLM (Linux + NVIDIA GPU; it does not run on macOS).
+# vLLM brings its own matching PyTorch/CUDA build. Which vLLM to install depends
+# on the node's driver/CUDA version (see README.md):
+#   - CUDA 12.x drivers (e.g. cn19): vllm==0.10.1.1 works with CUDA 12.6, but is
+#     too old for Ministral 3 (mistralai/Ministral-3-8B-Base-2512).
+#   - aarch64 / GB10 nodes with CUDA 13 (e.g. asus1): a recent vLLM built for
+#     cu130; the asus job installs it.
+vllm
+# 4-bit quantization while loading (vllm.quantization: bitsandbytes)
+bitsandbytes>=0.46.1
+mistral_common            # tokenizer_mode: mistral (Ministral 3)
 pandas>=2.2
 PyYAML>=6.0
-tqdm>=4.66
-sentencepiece>=0.2.0
-protobuf>=4.25
+huggingface_hub>=0.24

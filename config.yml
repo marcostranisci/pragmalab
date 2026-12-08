@@ -14,7 +14,7 @@ run:
   seeds: [42,85]
   temperature: 0.7
   top_p: 0.95
-  max_new_tokens: 256
+  max_new_tokens: 1024
   do_sample: true
   # Set to a small number (e.g. 5) while testing, null to process the full CSV.
   limit: null
@@ -25,32 +25,43 @@ input:
   post_id_column: "_id"
   # Column holding the post text that gets dropped into the prompt templates.
   post_text_column: "text"
+  # Sample this many posts per source before generation (fixed seed, reproducible).
+  # Remove this block to use the whole CSV.
+  source_column: "source"
+  sample_seed: 42
+  sample_per_source:
+    toxigen: 200
+    causal: 200
+    implicit: 200
 
 output:
   # Where generate_first_replies.py writes its per-model first-turn CSVs, and
   # where generate_follow_up_replies.py reads them back from.
-  first_replies_dir: "output/first_replies"
+  first_replies_dir: "output2/first_replies"
   # Where generate_follow_up_replies.py writes its final per-(model, follow-up) CSVs.
-  dir: "outputs"
+  dir: "outputs2"
 
 # Every entry is loaded straight from Hugging Face Hub (or a local path) with
 # AutoModelForCausalLM / AutoTokenizer. Add or remove models freely.
 models:
-  #- name: ministral
-  #  hf_repo_id: "mistralai/Ministral-8B-Instruct-2410"
-  #  dtype: bfloat16
-  #  device_map: auto
-  #  trust_remote_code: false
+  - name: ministral
+    hf_repo_id: "mistralai/Ministral-8B-Instruct-2410"
+    dtype: bfloat16
+    device_map: auto
+    load_in_4bit: true
+    trust_remote_code: false
   - name: qwen2_5_7b
     hf_repo_id: "Qwen/Qwen2.5-7B-Instruct"
     dtype: bfloat16
     device_map: auto
+    load_in_4bit: true
     trust_remote_code: false
 
   - name: llama3_8b
     hf_repo_id: "meta-llama/Llama-3.1-8B-Instruct"
     dtype: bfloat16
     device_map: auto
+    load_in_4bit: true
     trust_remote_code: false
 
   

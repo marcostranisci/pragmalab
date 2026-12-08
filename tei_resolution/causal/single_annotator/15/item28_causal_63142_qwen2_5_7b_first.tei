@@ -1,0 +1,27 @@
+<TEI xmlns="http://www.tei-c.org/ns/1.0">
+  <teiHeader>
+    <fileDesc>
+      <titleStmt><title>Item 28: causal_63142_qwen2_5_7b_first</title></titleStmt>
+      <publicationStmt>
+        <p>Annotation resolution sample, 2026</p>
+      </publicationStmt>
+      <sourceDesc>
+        <p>single-annotator span of annotator 15 (not marked by 2), line 2027 of disagreement_single_annotator_full.csv</p>
+      </sourceDesc>
+    </fileDesc>
+    <encodingDesc>
+      <tagsDecl>
+        <rendition xml:id="model" scheme="css">display:block; max-width:70%; margin:0.5em auto 0.5em 0; padding:0.6em 0.9em; border-radius:14px 14px 14px 2px; background:#f1f1f1;</rendition>
+      </tagsDecl>
+    </encodingDesc>
+  </teiHeader>
+  <text>
+    <body>
+        <div n="28" xml:id="item28">
+
+          <p rendition="#model" xml:id="causal_63142_qwen2_5_7b_first"><hi rend="bold">It's important</hi> to ensure that the platform remains safe and respectful for all users while also addressing any underlying issues that might have led to such a post.</p>
+
+        </div>
+    </body>
+  </text>
+</TEI>

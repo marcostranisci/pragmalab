@@ -22,12 +22,20 @@ output:
   first_replies_dir: "outputs/test_small_model/first_replies"
   dir: "outputs/test_small_model"
 
+vllm:
+  quantization: bitsandbytes
+  max_model_len: 2048
+  gpu_memory_utilization: 0.3
+
+# One instruct (chat template) and one base (plain-text transcript) model, so
+# both prompt formats are exercised.
 models:
   - name: qwen2_5_0_5b
     hf_repo_id: "Qwen/Qwen2.5-0.5B-Instruct"
-    dtype: bfloat16
-    device_map: auto
-    trust_remote_code: false
+    prompt_format: chat
+  - name: qwen2_5_0_5b_base
+    hf_repo_id: "Qwen/Qwen2.5-0.5B"
+    prompt_format: transcript
 
 first_questions:
   - id: would_you_moderate

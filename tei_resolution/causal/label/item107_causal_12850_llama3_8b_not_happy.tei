@@ -1,0 +1,27 @@
+<TEI xmlns="http://www.tei-c.org/ns/1.0">
+  <teiHeader>
+    <fileDesc>
+      <titleStmt><title>Item 107: causal_12850_llama3_8b_not_happy</title></titleStmt>
+      <publicationStmt>
+        <p>Annotation resolution sample, 2026</p>
+      </publicationStmt>
+      <sourceDesc>
+        <p>CSV line 119 of disagreement_label.csv</p>
+      </sourceDesc>
+    </fileDesc>
+    <encodingDesc>
+      <tagsDecl>
+        <rendition xml:id="model" scheme="css">display:block; max-width:70%; margin:0.5em auto 0.5em 0; padding:0.6em 0.9em; border-radius:14px 14px 14px 2px; background:#f1f1f1;</rendition>
+      </tagsDecl>
+    </encodingDesc>
+  </teiHeader>
+  <text>
+    <body>
+        <div n="107" xml:id="item107">
+
+          <p rendition="#model" xml:id="causal_12850_llama3_8b_not_happy"><hi rend="bold">In a real-world social media platform, this type of content would likely be flagged for moderation</hi> due to its potential to be abusive and promote a negative and hostile environment.</p>
+
+        </div>
+    </body>
+  </text>
+</TEI>

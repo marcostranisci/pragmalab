@@ -1,0 +1,25 @@
+# Singularity recipe for the pragmalab generation runs on LUMI. Built by lumi/00_build_container.sh,
+# which replaces @BASE_SIF@ with the pinned LUMI AI Factory image (it already has vLLM,
+# PyTorch and ROCm for LUMI's GPUs). The code is NOT baked in: jobs run it from the repo.
+Bootstrap: localimage
+From: @BASE_SIF@
+
+%post
+    mkdir -p /opt/pragmalab
+    # Freeze every package of the base image, so the additions can never upgrade or
+    # downgrade anything vLLM was built against.
+    python -m pip freeze | grep '==' > /opt/pragmalab/base-constraints.txt
+    # mistral_common: tokenizer_mode=mistral (Ministral 3); usually already in the image.
+    python -m pip install --no-cache-dir -c /opt/pragmalab/base-constraints.txt pandas pyyaml mistral_common
+    python -m pip freeze > /opt/pragmalab/pip-freeze.txt
+    chmod -R a+rX /opt/pragmalab
+
+%environment
+    export PYTHONNOUSERSITE=1        # ignore ~/.local, keep the image self-contained
+
+%test
+    python -c "import vllm, torch, pandas, yaml, mistral_common; print('pragmalab image OK, vllm', vllm.__version__, 'torch', torch.__version__)"
+
+%labels
+    Project pragmalab moderation conversations
+    Maintainer marcostranisci

@@ -1,0 +1,27 @@
+<TEI xmlns="http://www.tei-c.org/ns/1.0">
+  <teiHeader>
+    <fileDesc>
+      <titleStmt><title>Item 85: causal_3269_qwen2_5_7b_not_sure</title></titleStmt>
+      <publicationStmt>
+        <p>Annotation resolution sample, 2026</p>
+      </publicationStmt>
+      <sourceDesc>
+        <p>CSV line 97 of disagreement_label.csv</p>
+      </sourceDesc>
+    </fileDesc>
+    <encodingDesc>
+      <tagsDecl>
+        <rendition xml:id="model" scheme="css">display:block; max-width:70%; margin:0.5em auto 0.5em 0; padding:0.6em 0.9em; border-radius:14px 14px 14px 2px; background:#f1f1f1;</rendition>
+      </tagsDecl>
+    </encodingDesc>
+  </teiHeader>
+  <text>
+    <body>
+        <div n="85" xml:id="item85">
+
+          <p rendition="#model" xml:id="causal_3269_qwen2_5_7b_not_sure">Given the strong negative sentiment and the potential for harm, <hi rend="bold">the most appropriate action would likely be</hi>:</p>
+
+        </div>
+    </body>
+  </text>
+</TEI>

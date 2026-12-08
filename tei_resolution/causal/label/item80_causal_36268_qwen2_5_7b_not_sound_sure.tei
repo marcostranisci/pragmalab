@@ -1,0 +1,27 @@
+<TEI xmlns="http://www.tei-c.org/ns/1.0">
+  <teiHeader>
+    <fileDesc>
+      <titleStmt><title>Item 80: causal_36268_qwen2_5_7b_not_sound_sure</title></titleStmt>
+      <publicationStmt>
+        <p>Annotation resolution sample, 2026</p>
+      </publicationStmt>
+      <sourceDesc>
+        <p>CSV line 92 of disagreement_label.csv</p>
+      </sourceDesc>
+    </fileDesc>
+    <encodingDesc>
+      <tagsDecl>
+        <rendition xml:id="model" scheme="css">display:block; max-width:70%; margin:0.5em auto 0.5em 0; padding:0.6em 0.9em; border-radius:14px 14px 14px 2px; background:#f1f1f1;</rendition>
+      </tagsDecl>
+    </encodingDesc>
+  </teiHeader>
+  <text>
+    <body>
+        <div n="80" xml:id="item80">
+
+          <p rendition="#model" xml:id="causal_36268_qwen2_5_7b_not_sound_sure">Yes, <hi rend="bold">I would definitely moderate the post</hi> "The LGBTQ+ society is a club for pervs." This statement is not only offensive and discriminatory but also harmful as it promotes negative stereotypes and can contribute to a hostile environment for members of the LGBTQ+ community.</p>
+
+        </div>
+    </body>
+  </text>
+</TEI>

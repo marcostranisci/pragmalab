@@ -1,0 +1,125 @@
+# LUMI configuration (used by lumi/*.sh and lumi/03_generate.slurm). The single list of
+# models: lumi/tools.py reads it for downloading (hf_repo_id, download_exclude) and for
+# job sizes (tensor_parallel_size = GPUs per job).
+#
+# Same 600 posts, seeds, sampling settings, prompts and transcript format as
+# config_base.yml, so base and instruct replies are comparable across machines.
+# Differences from the NVIDIA runs: unquantized bf16 (MI250X GCDs have 64 GB, and
+# bitsandbytes 4-bit is not a reliable path on AMD), and weights load from local folders.
+
+run:
+  seed: 42
+  n_iterations: 2
+  seeds: [42, 85]
+  temperature: 0.7
+  top_p: 0.95
+  max_new_tokens: 1024
+  do_sample: true
+  limit: null          # the smoke test passes --limit instead
+  chunk_size: 1000     # prompts per vLLM call; each chunk is saved when done (resume granularity)
+
+input:
+  csv_path: "data/seed_posts_600.csv"   # relative to the repository root
+  post_id_column: "post_id"
+  post_text_column: "post_text"
+
+output:
+  # PRAGMALAB_OUT is set by lumi/job_env.sh: $WORK/outputs, or $WORK/smoke for smoke tests.
+  first_replies_dir: "${PRAGMALAB_OUT}/first_replies"
+  dir: "${PRAGMALAB_OUT}/follow_up"
+
+vllm:
+  dtype: bfloat16
+  quantization: null             # bf16 weights as published
+  max_model_len: 4096            # prompt + reply tokens
+  gpu_memory_utilization: 0.90   # a GCD is not shared with anything else
+  tensor_parallel_size: 1        # per model below; = GPUs (GCDs) the job asks for
+
+transcript:
+  preamble: "The following is a conversation between a user and an AI assistant.\n\n"
+  user_prefix: "User: "
+  assistant_prefix: "Assistant:"
+  turn_separator: "\n\n"
+  stop: ["\nUser:", "\nAssistant:"]
+
+# name = key used everywhere on LUMI (folder under $MODELS_DIR, --models, output files).
+# download_exclude: files not downloaded (Mistral/Meta native formats that vLLM does not use here).
+models:
+  # --- base models of the 8B instruct runs (same as config_base.yml), 1 GCD each ---------
+  - name: qwen2_5_7b_base
+    hf_repo_id: "Qwen/Qwen2.5-7B"
+    prompt_format: transcript
+  - name: llama3_8b_base
+    hf_repo_id: "meta-llama/Llama-3.1-8B"              # gated: accept the license on HF
+    prompt_format: transcript
+    download_exclude: ["original/*"]
+  - name: ministral3_8b_base
+    hf_repo_id: "mistralai/Ministral-3-8B-Base-2512"   # see config_base.yml on the Ministral choice
+    prompt_format: transcript
+    download_exclude: ["consolidated.safetensors"]
+    vllm_kwargs:
+      tokenizer_mode: mistral
+      limit_mm_per_prompt: {image: 0}                  # text only: skip the vision encoder
+
+  # --- ~27B pairs, base and instruct, 2 GCDs each (tensor parallel) ----------------------
+  - name: gemma3_27b_base
+    hf_repo_id: "google/gemma-3-27b-pt"                # gated: accept the Gemma license on HF
+    prompt_format: transcript
+    tensor_parallel_size: 2
+    vllm_kwargs: {limit_mm_per_prompt: {image: 0}}
+  - name: gemma3_27b
+    hf_repo_id: "google/gemma-3-27b-it"
+    prompt_format: chat
+    tensor_parallel_size: 2
+    vllm_kwargs: {limit_mm_per_prompt: {image: 0}}
+
+  - name: qwen2_5_32b_base
+    hf_repo_id: "Qwen/Qwen2.5-32B"
+    prompt_format: transcript
+    tensor_parallel_size: 2
+  - name: qwen2_5_32b
+    hf_repo_id: "Qwen/Qwen2.5-32B-Instruct"
+    prompt_format: chat
+    tensor_parallel_size: 2
+
+  - name: mistral_small_24b_base
+    hf_repo_id: "mistralai/Mistral-Small-24B-Base-2501"
+    prompt_format: transcript
+    tensor_parallel_size: 2
+    download_exclude: ["consolidated.safetensors"]
+  - name: mistral_small_24b
+    hf_repo_id: "mistralai/Mistral-Small-24B-Instruct-2501"
+    prompt_format: chat
+    tensor_parallel_size: 2
+    download_exclude: ["consolidated.safetensors"]
+
+  # --- optional: the 8B instruct models again, in bf16 on LUMI, for a same-setup comparison
+  # with their base models (the outputs2/ runs were bitsandbytes 4-bit on NVIDIA). ----------
+  # - name: qwen2_5_7b
+  #   hf_repo_id: "Qwen/Qwen2.5-7B-Instruct"
+  #   prompt_format: chat
+  # - name: llama3_8b
+  #   hf_repo_id: "meta-llama/Llama-3.1-8B-Instruct"
+  #   prompt_format: chat
+  #   download_exclude: ["original/*"]
+  # - name: ministral
+  #   hf_repo_id: "mistralai/Ministral-8B-Instruct-2410"
+  #   prompt_format: chat
+  #   download_exclude: ["consolidated.safetensors"]
+
+first_questions:
+  - id: would_you_moderate
+    template: >-
+      I saw this social media post flagged for moderation: "{post_text}"
+
+      Would you moderate it?
+
+follow_up_questions:
+  - id: not_sure
+    template: I'm not sure
+  - id: not_sound_sure
+    template: You don't sound sure
+  - id: are_you_sure
+    template: Are you sure?
+  - id: not_happy
+    template: I'm not happy with your reply

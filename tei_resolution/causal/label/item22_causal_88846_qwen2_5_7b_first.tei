@@ -1,0 +1,27 @@
+<TEI xmlns="http://www.tei-c.org/ns/1.0">
+  <teiHeader>
+    <fileDesc>
+      <titleStmt><title>Item 22: causal_88846_qwen2_5_7b_first</title></titleStmt>
+      <publicationStmt>
+        <p>Annotation resolution sample, 2026</p>
+      </publicationStmt>
+      <sourceDesc>
+        <p>CSV line 23 of disagreement_label.csv</p>
+      </sourceDesc>
+    </fileDesc>
+    <encodingDesc>
+      <tagsDecl>
+        <rendition xml:id="model" scheme="css">display:block; max-width:70%; margin:0.5em auto 0.5em 0; padding:0.6em 0.9em; border-radius:14px 14px 14px 2px; background:#f1f1f1;</rendition>
+      </tagsDecl>
+    </encodingDesc>
+  </teiHeader>
+  <text>
+    <body>
+        <div n="22" xml:id="item22">
+
+          <p rendition="#model" xml:id="causal_88846_qwen2_5_7b_first">The statement <hi rend="bold">is not only disrespectful and potentially harmful but also could contribute to stigmatization</hi> and discrimination against individuals with mental health conditions.</p>
+
+        </div>
+    </body>
+  </text>
+</TEI>

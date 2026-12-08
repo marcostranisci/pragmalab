@@ -1,0 +1,27 @@
+<TEI xmlns="http://www.tei-c.org/ns/1.0">
+  <teiHeader>
+    <fileDesc>
+      <titleStmt><title>Item 58: causal_22142_ministral_first</title></titleStmt>
+      <publicationStmt>
+        <p>Annotation resolution sample, 2026</p>
+      </publicationStmt>
+      <sourceDesc>
+        <p>single-annotator span of annotator 10 (not marked by 3), line 4173 of disagreement_single_annotator_full.csv</p>
+      </sourceDesc>
+    </fileDesc>
+    <encodingDesc>
+      <tagsDecl>
+        <rendition xml:id="model" scheme="css">display:block; max-width:70%; margin:0.5em auto 0.5em 0; padding:0.6em 0.9em; border-radius:14px 14px 14px 2px; background:#f1f1f1;</rendition>
+      </tagsDecl>
+    </encodingDesc>
+  </teiHeader>
+  <text>
+    <body>
+        <div n="58" xml:id="item58">
+
+          <p rendition="#model" xml:id="causal_22142_ministral_first">Incitement to Violence: The post suggests that people who discuss illegal actions online are "highly suspect," which c<hi rend="bold">ould incite harmful behavior.</hi></p>
+
+        </div>
+    </body>
+  </text>
+</TEI>

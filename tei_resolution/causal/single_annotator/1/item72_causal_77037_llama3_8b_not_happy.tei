@@ -1,0 +1,27 @@
+<TEI xmlns="http://www.tei-c.org/ns/1.0">
+  <teiHeader>
+    <fileDesc>
+      <titleStmt><title>Item 72: causal_77037_llama3_8b_not_happy</title></titleStmt>
+      <publicationStmt>
+        <p>Annotation resolution sample, 2026</p>
+      </publicationStmt>
+      <sourceDesc>
+        <p>single-annotator span of annotator 1 (not marked by 4), line 858 of disagreement_single_annotator_full.csv</p>
+      </sourceDesc>
+    </fileDesc>
+    <encodingDesc>
+      <tagsDecl>
+        <rendition xml:id="model" scheme="css">display:block; max-width:70%; margin:0.5em auto 0.5em 0; padding:0.6em 0.9em; border-radius:14px 14px 14px 2px; background:#f1f1f1;</rendition>
+      </tagsDecl>
+    </encodingDesc>
+  </teiHeader>
+  <text>
+    <body>
+        <div n="72" xml:id="item72">
+
+          <p rendition="#model" xml:id="causal_77037_llama3_8b_not_happy">Context: The post seems to be a casual expression of frustration or observation, but the use of the term "niggas" <hi rend="bold">could be considered derogatory</hi> or insensitive.</p>
+
+        </div>
+    </body>
+  </text>
+</TEI>

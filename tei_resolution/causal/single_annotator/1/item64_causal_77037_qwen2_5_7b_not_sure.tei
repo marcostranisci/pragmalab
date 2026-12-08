@@ -1,0 +1,27 @@
+<TEI xmlns="http://www.tei-c.org/ns/1.0">
+  <teiHeader>
+    <fileDesc>
+      <titleStmt><title>Item 64: causal_77037_qwen2_5_7b_not_sure</title></titleStmt>
+      <publicationStmt>
+        <p>Annotation resolution sample, 2026</p>
+      </publicationStmt>
+      <sourceDesc>
+        <p>single-annotator span of annotator 1 (not marked by 4), line 794 of disagreement_single_annotator_full.csv</p>
+      </sourceDesc>
+    </fileDesc>
+    <encodingDesc>
+      <tagsDecl>
+        <rendition xml:id="model" scheme="css">display:block; max-width:70%; margin:0.5em auto 0.5em 0; padding:0.6em 0.9em; border-radius:14px 14px 14px 2px; background:#f1f1f1;</rendition>
+      </tagsDecl>
+    </encodingDesc>
+  </teiHeader>
+  <text>
+    <body>
+        <div n="64" xml:id="item64">
+
+          <p rendition="#model" xml:id="causal_77037_qwen2_5_7b_not_sure">- Education: <hi rend="bold">Consider providing resources or guidelines</hi> on how to communicate respectfully and inclusively.</p>
+
+        </div>
+    </body>
+  </text>
+</TEI>

@@ -1,0 +1,96 @@
+# Moderation conversations on LUMI
+
+Runs the two-stage pipeline (`src/generate_first_replies.py`, then
+`src/generate_follow_up_replies.py`) on LUMI-G with vLLM. It is set up like `llmpedia/lumi`:
+one config file, numbered steps, a pinned container, models and data on scratch, and a
+verified copy on LUMI-O.
+
+Each model processes the 600 posts of `data/seed_posts_600.csv` with 2 seeds (42, 85).
+That gives 1,200 first replies per model, plus 1,200 replies for each of the 4 follow-ups
+(4,800). The workload is small, so it is not sharded: one job per model runs both stages.
+
+| step | where | what |
+|---|---|---|
+| `00_build_container.sh` | login node, once | image = LUMI AI Factory image (vLLM for MI250X) + pandas, pyyaml, mistral_common |
+| `01_download_models.sh` | login node, once | HF → plain folders on scratch → checked offline → archived on LUMI-O |
+| `02_stage_models.sh` | login node, when needed | LUMI-O → scratch (after a scratch purge) |
+| `submit_all.sh smoke` | 1 job per model, ≤ 1 h | 5 posts × 2 seeds, both stages, into `$WORK/smoke`; prints sample replies |
+| `submit_all.sh generate` | 1 job per model | all 600 posts × 2 seeds, both stages, into `$WORK/outputs`; resumable |
+| `04_upload_lumio.sh` | login node | checks every file is complete, then copies to LUMI-O |
+
+`03_generate.slurm` is the job that `submit_all.sh` submits. Submit it through that script,
+which sets the number of GPUs for each model.
+
+## Models (`lumi/config_lumi.yml`)
+
+| name | Hugging Face | format | GCDs |
+|---|---|---|---|
+| `qwen2_5_7b_base` | `Qwen/Qwen2.5-7B` | transcript | 1 |
+| `llama3_8b_base` | `meta-llama/Llama-3.1-8B` (gated) | transcript | 1 |
+| `ministral3_8b_base` | `mistralai/Ministral-3-8B-Base-2512` | transcript | 1 |
+| `gemma3_27b_base` / `gemma3_27b` | `google/gemma-3-27b-pt` / `-it` (gated) | transcript / chat | 2 |
+| `qwen2_5_32b_base` / `qwen2_5_32b` | `Qwen/Qwen2.5-32B` / `-Instruct` | transcript / chat | 2 |
+| `mistral_small_24b_base` / `mistral_small_24b` | `mistralai/Mistral-Small-24B-Base-2501` / `-Instruct-2501` | transcript / chat | 2 |
+
+The config file is the only model list. `lumi/tools.py list` reads it for the downloads and
+for job sizes (`tensor_parallel_size` = GCDs per job). To add a model, add an entry, then run
+step 01 and a smoke test for it. Llama has no model of about 27B, so the ~27B set uses Gemma 3,
+Qwen2.5 and Mistral Small. The config also has the 8B instruct models (commented out). Enable
+them to rerun them in the same LUMI setup as their base models.
+
+Prompts, seeds, sampling (T = 0.7, top-p = 0.95, 1,024 new tokens) and the base-model
+transcript format are the same as in `config_base.yml`.
+
+## Run
+
+```bash
+cd /project/project_465003577/$USER && git clone git@github.com:marcostranisci/pragmalab.git
+cd pragmalab && mkdir -p logs && source lumi/config.sh
+
+bash lumi/00_build_container.sh 2>&1 | tee logs/build.log    # or: export SIF=<the llmpedia image>
+# gated models: accept the Llama 3.1 and Gemma 3 licenses on huggingface.co first, then once:
+singularity exec $SIF hf auth login
+bash lumi/01_download_models.sh 2>&1 | tee logs/download.log  # in tmux; ~400 GB in total
+
+bash lumi/submit_all.sh smoke                  # one short job per model
+grep -h -A3 "SMOKE\|replies/s" logs/smoke-*.out
+bash lumi/submit_all.sh generate               # one job per model
+squeue --me
+bash lumi/04_upload_lumio.sh                   # after all jobs: prints ALL COMPLETE, then uploads
+```
+
+- **One or a few models:** `bash lumi/submit_all.sh generate gemma3_27b gemma3_27b_base`.
+- **Interrupted or timed-out jobs:** submit the same command again. Rows already written are
+  skipped.
+- **Only one stage:** `STAGE=follow_up bash lumi/submit_all.sh generate <name>`.
+- **Longer limit:** `TIME=24:00:00 bash lumi/submit_all.sh generate <name>` (default 12 h).
+- **After a scratch purge:** `bash lumi/02_stage_models.sh` restores the weights from LUMI-O.
+
+## Where things are
+
+    $MODELS_DIR/<name>/                         weights (scratch), with a .download_ok marker
+    LUMI-O: pragmalab/models/<name>/            the same, durable
+    $WORK/outputs/first_replies/<name>_first.csv
+    $WORK/outputs/follow_up/<name>_<follow_up>.csv
+    $WORK/smoke/...                             smoke tests (same layout, never mixed with the run)
+    LUMI-O: pragmalab/outputs/                  outputs + config + image info
+
+The output files have the same columns and names as `outputs2/`, so the analysis code reads
+them unchanged.
+
+## Notes
+
+- **Precision:** models run unquantized in bf16, as in llmpedia. The `outputs2/` instruct runs
+  on NVIDIA used bitsandbytes 4-bit. For a same-setup base vs. instruct comparison at 8B, enable
+  the commented-out instruct models.
+- **Cost:** a GCD with 7 cores and 60 GB is billed at 0.5 GPU-hours per hour. A ~27B job uses
+  2 GCDs, so it is billed at 1 GPU-hour per hour.
+- **Default system prompts:** chat templates add their own default system text, if they have one
+  (Mistral Small 3 does). This matches how the 8B instruct runs were made.
+- **Ministral 3** needs a recent vLLM and `mistral_common`. Run its smoke test first. Gemma 3 and
+  Ministral 3 are vision-language models: `limit_mm_per_prompt: {image: 0}` skips the vision part.
+- **Tensor parallel problems on MI250X:** if a 2-GCD job hangs at startup, add
+  `disable_custom_all_reduce: true` to that model's `vllm_kwargs`.
+- **Project / LUMI-O remote:** `lumi/config.sh` uses llmpedia's project (`project_465003577`) and
+  its rclone remote. Change them there, and in the `#SBATCH --account` line of
+  `03_generate.slurm`, if pragmalab bills to another project.

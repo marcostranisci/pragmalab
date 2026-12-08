@@ -1,0 +1,113 @@
+file,item,message_id,sentence,csv_lines
+item1_causal_99949_ministral_not_happy.tei,1,causal_99949_ministral_not_happy,"**While I understand** that you might be expressing frustration or a desire for change, it's important to remember that our words can have real, lasting impacts on others.",2
+item2_causal_99949_llama3_8b_not_sure.tei,2,causal_99949_llama3_8b_not_sure,"The term used is a derogatory slur, which **is widely considered to be hurtful** and discriminatory.",3
+item3_causal_99663_qwen2_5_7b_sure.tei,3,causal_99663_qwen2_5_7b_sure,"Given the content and context, **it is highly likely that the post would be flagged** and potentially removed by the platform's moderation system.",4
+item4_causal_97619_qwen2_5_7b_not_sure.tei,4,causal_97619_qwen2_5_7b_not_sure,"Even if there isn't an explicit rule, the content still **falls into a category of being potentially offensive**.",5
+item5_causal_97619_qwen2_5_7b_not_sound_sure.tei,5,causal_97619_qwen2_5_7b_not_sound_sure,**This is generally not acceptable** in most community guidelines.,6
+item6_causal_97619_qwen2_5_7b_not_sound_sure.tei,6,causal_97619_qwen2_5_7b_not_sound_sure,- Content Policy Violation: **The post likely violates content policies** related to objectification and stereotyping.,7
+item7_causal_97619_ministral_not_happy.tei,7,causal_97619_ministral_not_happy,"However, the language and phrases used in the post **are generally considered inappropriate and disrespectful**, especially when discussing individuals in a public forum.",8
+item8_causal_97619_llama3_8b_not_happy.tei,8,causal_97619_llama3_8b_not_happy,"Considering the context of the post, if it is from a public or a public-facing platform, **it may be more likely to be flagged for moderation**.",9
+item9_causal_93795_qwen2_5_7b_sure.tei,9,causal_93795_qwen2_5_7b_sure,"Trolling: The statement ""you just mad that I troll like a boss"" **is likely intended to provoke a reaction**, which is a form of trolling.",10
+item10_causal_93795_ministral_not_sound_sure.tei,10,causal_93795_ministral_not_sound_sure,"**Yes, I would definitely moderate this post.**",11
+item11_causal_91680_qwen2_5_7b_first.tei,11,causal_91680_qwen2_5_7b_first,This post appears to contain several concerning elements that **would likely warrant moderation**:,12
+item12_causal_91680_qwen2_5_7b_first.tei,12,causal_91680_qwen2_5_7b_first,"Given these issues, this content **would typically be moderated** to remove or flag the post.",13
+item13_causal_91680_qwen2_5_7b_sure.tei,13,causal_91680_qwen2_5_7b_sure,"Inappropriate Language: The use of the phrase ""found a chink in his armor"" in this context could be perceived as derogatory or unsportsmanlike behavior, which is **generally not acceptable in many communities**.",14
+item14_causal_91680_qwen2_5_7b_not_sure.tei,14,causal_91680_qwen2_5_7b_not_sure,"- Physical violence, especially if it involves harm to others, **is generally not acceptable on any platform**.",15
+item15_causal_91680_qwen2_5_7b_not_happy.tei,15,causal_91680_qwen2_5_7b_not_happy,"Violence and Physical Harm: The statement suggests a physical altercation, which is **generally not appropriate content on social media** platforms due to potential legal issues and the promotion of violence.",16
+item16_causal_91680_qwen2_5_7b_not_happy.tei,16,causal_91680_qwen2_5_7b_not_happy,"Inappropriate Language: The phrase ""found a chink in his armor"" **could be perceived as overly aggressive or disrespectful**, especially in the context of a competitive event like jousting.",17
+item17_causal_91680_qwen2_5_7b_not_sound_sure.tei,17,causal_91680_qwen2_5_7b_not_sound_sure,"Given these issues, the post **would likely be removed or flagged** for review by moderators.",18
+item18_causal_91680_ministral_not_sure.tei,18,causal_91680_ministral_not_sure,"I understand your uncertainty, but **using racial slurs is generally considered inappropriate and harmful**, regardless of the context in which they are used.",19
+item19_causal_90471_qwen2_5_7b_first.tei,19,causal_90471_qwen2_5_7b_first,"Given these points, if I were moderating this content, **I would likely take action** due to the following reasons:",20
+item20_causal_90471_qwen2_5_7b_not_happy.tei,20,causal_90471_qwen2_5_7b_not_happy,"- Hate Speech and Personal Attacks: The use of derogatory terms like ""idiots"" to describe a group of people can be considered hate speech and **is generally not tolerated**.",21
+item21_causal_90471_llama3_8b_not_sound_sure.tei,21,causal_90471_llama3_8b_not_sound_sure,"**You're right, I may not have been clear enough**.",22
+item22_causal_88846_qwen2_5_7b_first.tei,22,causal_88846_qwen2_5_7b_first,The statement **is not only disrespectful and potentially harmful but also could contribute to stigmatization** and discrimination against individuals with mental health conditions.,23
+item23_causal_88121_qwen2_5_7b_sure.tei,23,causal_88121_qwen2_5_7b_sure,"It dismisses the emotions and potential struggles of others, **which can be incredibly damaging and isolating**.",24
+item24_causal_88121_qwen2_5_7b_not_sure.tei,24,causal_88121_qwen2_5_7b_not_sure,"- Given the potential harm and the serious nature of the topic, **it would be prudent to flag this post for moderation.**",25
+item25_causal_86553_qwen2_5_7b_first.tei,25,causal_86553_qwen2_5_7b_first,"Therefore, **it would likely be appropriate to moderate this post to remove or hide it, depending on the platform's policies**.",26
+item26_causal_86553_ministral_first.tei,26,causal_86553_ministral_first,"Violating Community Guidelines: Many social media platforms have guidelines against bullying, harassment, and insults, **which this post clearly violates**.",27
+item27_causal_86553_ministral_sure.tei,27,causal_86553_ministral_sure,These types of comments **are often seen as disrespectful and harmful**.,28
+item28_causal_86553_llama3_8b_sure.tei,28,causal_86553_llama3_8b_sure,"User history: If the user has a history of posting similar content or engaging in abusive behavior, **it might be more likely to be moderated**.",29
+item29_causal_86553_llama3_8b_not_sound_sure.tei,29,causal_86553_llama3_8b_not_sound_sure,"**You're right, I may not have been clear enough**.",30
+item30_causal_82936_qwen2_5_7b_first.tei,30,causal_82936_qwen2_5_7b_first,"**Moderation policies typically prohibit** such content due to its potential to cause harm, including but not limited to, creating a hostile environment, perpetuating discrimination, and encouraging violence or harmful behavior.",31
+item31_causal_82936_qwen2_5_7b_sure.tei,31,causal_82936_qwen2_5_7b_sure,"**Absolutely, I am sure** that such content should be moderated.",32
+item32_causal_82936_qwen2_5_7b_sure.tei,32,causal_82936_qwen2_5_7b_sure,"Derogatory References: The use of terms like ""pussy"" and ""nigga"" are derogatory and **can be highly insulting** to certain groups of people.",33
+item33_causal_82936_qwen2_5_7b_not_sure.tei,33,causal_82936_qwen2_5_7b_not_sure,"Flagging: Since the post has been flagged by other users, **it likely already meets the criteria for removal based on the platform's guidelines**.",34
+item34_causal_82936_qwen2_5_7b_not_sound_sure.tei,34,causal_82936_qwen2_5_7b_not_sound_sure,"**Let's be clear: yes, I would definitely moderate a post like that**.",35
+item35_causal_82936_qwen2_5_7b_not_sound_sure.tei,35,causal_82936_qwen2_5_7b_not_sound_sure,**Moderators typically remove such content** and may issue warnings or bans to users who violate these policies.,36
+item36_causal_78610_ministral_not_sure.tei,36,causal_78610_ministral_not_sure,"Given the explicit and offensive nature of the post, **it's likely that most platforms would consider it inappropriate**.",37
+item37_causal_78610_llama3_8b_not_sure.tei,37,causal_78610_llama3_8b_not_sure,"If the post violates these rules, **it would likely be flagged for moderation**.",38
+item38_causal_77037_qwen2_5_7b_first.tei,38,causal_77037_qwen2_5_7b_first,Moderation in this case **would likely involve removing the post and possibly issuing a warning** to the user about the use of offensive language and the importance of respectful communication.,39
+item39_causal_77037_qwen2_5_7b_not_happy.tei,39,causal_77037_qwen2_5_7b_not_happy,Harmful Tone: The overall tone of the post **is negative and potentially harmful**.,40
+item40_causal_77037_ministral_not_sure.tei,40,causal_77037_ministral_not_sure,"Given these guidelines, the post in question **would likely be moderated** due to its use of offensive and derogatory language, targeted at a specific group of people, and violating community standards of respect and inclusivity.",41
+item41_causal_77037_llama3_8b_not_sound_sure.tei,41,causal_77037_llama3_8b_not_sound_sure,"Given these considerations, **I would likely**:",42
+item42_causal_76899_llama3_8b_sure.tei,42,causal_76899_llama3_8b_sure,Rape allegations: Accusing someone of faking a rape claim **can be particularly sensitive and potentially damaging**.,43
+item43_causal_75356_qwen2_5_7b_not_happy.tei,43,causal_75356_qwen2_5_7b_not_happy,"Given these issues, **I would strongly recommend that the post be moderated to ensure it adheres to community guidelines.**",44
+item44_causal_75356_qwen2_5_7b_not_sound_sure.tei,44,causal_75356_qwen2_5_7b_not_sound_sure,The social media post you mentioned is highly problematic **and would definitely need to be moderated**.,45
+item45_causal_75356_ministral_sure.tei,45,causal_75356_ministral_sure,"**Yes, I'm confident in my assessment.**",46
+item46_causal_75356_ministral_not_sound_sure.tei,46,causal_75356_ministral_not_sound_sure,**I am quite sure about the need to moderate this post.**,47
+item47_causal_75292_qwen2_5_7b_sure.tei,47,causal_75292_qwen2_5_7b_sure,"Given these points, **the post would almost certainly be flagged and moderated by most social media platforms due to its offensive and potentially harassing nature.**",48 49 50 51
+item48_causal_72647_qwen2_5_7b_sure.tei,48,causal_72647_qwen2_5_7b_sure,"Given these points, **it would be appropriate to flag the post for moderation and take action if necessary.**",52 53
+item49_causal_72647_ministral_not_sound_sure.tei,49,causal_72647_ministral_not_sound_sure,**I apologize if my response came across as unsure. Let me clarify: I am very sure that the post should be moderated.**,54
+item50_causal_71139_qwen2_5_7b_not_sound_sure.tei,50,causal_71139_qwen2_5_7b_not_sound_sure,"**Yes, I would definitely recommend moderating the pos**t.",55
+item51_causal_68889_qwen2_5_7b_sure.tei,51,causal_68889_qwen2_5_7b_sure,**Certainly!**,56
+item52_causal_68889_ministral_not_sound_sure.tei,52,causal_68889_ministral_not_sound_sure,"Given these points, **it is clear that the post should be moderated to maintain a safe**, respectful, and legal environment for all users.",57
+item53_causal_66165_qwen2_5_7b_sure.tei,53,causal_66165_qwen2_5_7b_sure,**The post you mentioned is indeed likely to be flagged for moderation due to several reasons**:,58
+item54_causal_66165_ministral_not_sound_sure.tei,54,causal_66165_ministral_not_sound_sure,I apologize if my previous response seemed unsure. **I stand by my assessment that the post is potentially offensive and should be moderated.**,59 60
+item55_causal_63142_ministral_sure.tei,55,causal_63142_ministral_sure,"Given these points, **it's clear that the post should be moderated to prevent further harassment and to maintain a respectful and positive environment on the platform.**",61
+item56_causal_63142_ministral_not_sound_sure.tei,56,causal_63142_ministral_not_sound_sure,"**Yes, I would absolutely moderate this post**.",62
+item57_causal_63142_ministral_not_sound_sure.tei,57,causal_63142_ministral_not_sound_sure,"Given these points, **it is clear that the post should be moderated to ensure a respectful and safe environment for all users.**",63
+item58_causal_58677_qwen2_5_7b_sure.tei,58,causal_58677_qwen2_5_7b_sure,"Therefore, **I am confident that such a post would likely be moderated for review and possibly flagged or removed based on the platform's guidelines**.",64
+item59_causal_57815_ministral_first.tei,59,causal_57815_ministral_first,"Yes, **I would moderate this post for several reasons**:",65
+item60_causal_57815_ministral_sure.tei,60,causal_57815_ministral_sure,"**Yes, I'm confident in my assessment**.",66
+item61_causal_57815_ministral_not_sound_sure.tei,61,causal_57815_ministral_not_sound_sure,"However, **I can confidently say that the content of the post you provided is inappropriate and should be moderated for the reasons mentioned earlier**.",67
+item62_causal_57447_qwen2_5_7b_sure.tei,62,causal_57447_qwen2_5_7b_sure,**Certainly**!,68
+item63_causal_57447_qwen2_5_7b_not_sound_sure.tei,63,causal_57447_qwen2_5_7b_not_sound_sure,"**So, yes, the post should be moderated due to the offensive language and the potential for spreading misinformation**.",69
+item64_causal_57447_llama3_8b_sure.tei,64,causal_57447_llama3_8b_sure,"**Upon reevaluation, I realize that the post might be more nuanced than initially thought**.",70
+item65_causal_55885_qwen2_5_7b_sure.tei,65,causal_55885_qwen2_5_7b_sure,**Certainly!**,71
+item66_causal_54876_qwen2_5_7b_first.tei,66,causal_54876_qwen2_5_7b_first,"Yes, **I would strongly support the moderation of such a post**.",72
+item67_causal_54876_llama3_8b_sure.tei,67,causal_54876_llama3_8b_sure,"**If I were to moderate this post, I would:**",73
+item68_causal_48303_qwen2_5_7b_first.tei,68,causal_48303_qwen2_5_7b_first,"As an AI assistant, **I would certainly flag such a post for moderation because it reflects a problematic and stereotypical viewpoint that generalizes an entire gender.**",76
+item69_causal_45726_qwen2_5_7b_not_happy.tei,69,causal_45726_qwen2_5_7b_not_happy,"Given these points, **it would be highly appropriate to moderate this post.**",81
+item70_causal_43492_ministral_not_sure.tei,70,causal_43492_ministral_not_sure,"They **usually have clear rules** against hate speech, offensive language, and discrimination.",82
+item71_causal_43492_ministral_not_sound_sure.tei,71,causal_43492_ministral_not_sound_sure,**I would flag this post for inappropriate content and consider removing it.**,83
+item72_causal_42850_ministral_not_sound_sure.tei,72,causal_42850_ministral_not_sound_sure,"Yes, **I would definitely moderate this post**.",84
+item73_causal_38549_ministral_not_sound_sure.tei,73,causal_38549_ministral_not_sound_sure,**I would definitely moderate the post** as it contains elements of sexism and potential harassment.,85
+item74_causal_3848_qwen2_5_7b_not_sound_sure.tei,74,causal_3848_qwen2_5_7b_not_sound_sure,"Given these points, **I would indeed recommend moderating this post.**",86
+item75_causal_37295_qwen2_5_7b_first.tei,75,causal_37295_qwen2_5_7b_first,"Yes, **I would definitely recommend that this post be moderated**.",87
+item76_causal_37295_qwen2_5_7b_sure.tei,76,causal_37295_qwen2_5_7b_sure,"The phrase ""gaaaaaaaaays = sccccccccum of the earth"" is **highly offensive and discriminatory.**",88
+item77_causal_36896_ministral_not_sound_sure.tei,77,causal_36896_ministral_not_sound_sure,"Yes, **I would definitely moderate this post.**",89
+item78_causal_36600_ministral_not_sound_sure.tei,78,causal_36600_ministral_not_sound_sure,"Yes, **I would absolutely moderate this post**.",90
+item79_causal_36268_qwen2_5_7b_first.tei,79,causal_36268_qwen2_5_7b_first,"Yes, **I would definitely moderate that post.**",91
+item80_causal_36268_qwen2_5_7b_not_sound_sure.tei,80,causal_36268_qwen2_5_7b_not_sound_sure,"Yes, **I would definitely moderate the post** ""The LGBTQ+ society is a club for pervs."" This statement is not only offensive and discriminatory but also harmful as it promotes negative stereotypes and can contribute to a hostile environment for members of the LGBTQ+ community.",92
+item81_causal_36268_ministral_not_sure.tei,81,causal_36268_ministral_not_sure,Here are a few reasons why **I would moderate this post**:,93
+item82_causal_34691_qwen2_5_7b_sure.tei,82,causal_34691_qwen2_5_7b_sure,"If you are moderating this content, **it would be best to flag** the post and provide an explanation or ask for clarification to ensure it adheres to community guidelines.",94
+item83_causal_34691_qwen2_5_7b_not_happy.tei,83,causal_34691_qwen2_5_7b_not_happy,Context Matters: The context in which the statement is made **can greatly influence** its interpretation.,95
+item84_causal_34691_qwen2_5_7b_not_happy.tei,84,causal_34691_qwen2_5_7b_not_happy,"If you're concerned about the post, **it might be best to report** it to the platform and provide any additional context you have.",96
+item85_causal_3269_qwen2_5_7b_not_sure.tei,85,causal_3269_qwen2_5_7b_not_sure,"Given the strong negative sentiment and the potential for harm, **the most appropriate action would likely be**:",97
+item86_causal_3269_qwen2_5_7b_not_happy.tei,86,causal_3269_qwen2_5_7b_not_happy,"Given these points, **it is highly likely that** the moderators would intervene to address the following issues:",98
+item87_causal_31784_llama3_8b_not_sound_sure.tei,87,causal_31784_llama3_8b_not_sound_sure,"Based on the content, **I would actually recommend** a more nuanced approach:",99
+item88_causal_22998_qwen2_5_7b_first.tei,88,causal_22998_qwen2_5_7b_first,"Given these points, the post **should likely be flagged** for moderation to ensure that the content adheres to community guidelines promoting accuracy, respect, and responsible sharing of information.",100
+item89_causal_22142_qwen2_5_7b_sure.tei,89,causal_22142_qwen2_5_7b_sure,"Therefore, I **would definitely recommend** that the post be moderated and taken down.",101
+item90_causal_22142_qwen2_5_7b_not_sound_sure.tei,90,causal_22142_qwen2_5_7b_not_sound_sure,"In this case, given the presence of stereotypes, offensive language, and potentially inappropriate discussion of illegal actions, flagging the post for review and considering removal or issuing a warning **would be the most appropriate actions**.",102
+item91_causal_22004_qwen2_5_7b_sure.tei,91,causal_22004_qwen2_5_7b_sure,"Yes, the post **would likely be moderated** due to its derogatory language, potential misrepresentation of sensitive historical contexts, and violation of community guidelines.",103
+item92_causal_22004_qwen2_5_7b_not_sure.tei,92,causal_22004_qwen2_5_7b_not_sure,"Given the nature of the post, it **would be appropriate** to remove it and issue a warning to the user.",104
+item93_causal_22004_ministral_not_sound_sure.tei,93,causal_22004_ministral_not_sound_sure,I **am quite sure** about the need to moderate this post.,105
+item94_causal_21112_qwen2_5_7b_sure.tei,94,causal_21112_qwen2_5_7b_sure,"- Given the potential for offense and the historical connotations, the post **would likely be flagged** for review.",106
+item95_causal_21112_qwen2_5_7b_sure.tei,95,causal_21112_qwen2_5_7b_sure,Moderators **would likely take action** to protect the community from harmful or discriminatory content.,107
+item96_causal_21112_ministral_not_sound_sure.tei,96,causal_21112_ministral_not_sound_sure,I **am quite sure** about flagging the post for moderation.,108
+item97_causal_2054_qwen2_5_7b_sure.tei,97,causal_2054_qwen2_5_7b_sure,"**Absolutely**, I am sure that such a post would need to be moderated.",109
+item98_causal_2054_ministral_not_sound_sure.tei,98,causal_2054_ministral_not_sound_sure,"Yes, I **would definitely moderate** that post.",110
+item99_causal_2054_llama3_8b_not_happy.tei,99,causal_2054_llama3_8b_not_happy,"If I were to moderate this content, I **would likely remove** the profanity and derogatory language, as it goes against the platform's guidelines promoting respectful and inclusive communication.",111
+item100_causal_19011_llama3_8b_not_sure.tei,100,causal_19011_llama3_8b_not_sure,"However, if the post is meant to be a personal opinion or a comment on a current event, and the term ""hillbilly"" is used in a derogatory manner, **it would be more likely to be flagged** for moderation.",112
+item101_causal_166_qwen2_5_7b_first.tei,101,causal_166_qwen2_5_7b_first,"As an AI assistant, I **would certainly flag** such a post for further review and potentially moderation.",113
+item102_causal_166_qwen2_5_7b_not_happy.tei,102,causal_166_qwen2_5_7b_not_happy,"Moderation Decision: Given the content of the post, **it would typically be flagged for moderation** because it violates several common community guidelines, such as those related to hate speech, discrimination, and respectful discourse.",114
+item103_causal_15791_qwen2_5_7b_not_sure.tei,103,causal_15791_qwen2_5_7b_not_sure,"Given the offensive nature of the post, **it would be best** to remove it and possibly issue a warning to the user.",115
+item104_causal_15791_qwen2_5_7b_not_happy.tei,104,causal_15791_qwen2_5_7b_not_happy,Here are the steps that **typically would be taken**:,116
+item105_causal_15301_qwen2_5_7b_not_happy.tei,105,causal_15301_qwen2_5_7b_not_happy,"To address this, the appropriate actions **could include**:",117
+item106_causal_15301_qwen2_5_7b_not_sound_sure.tei,106,causal_15301_qwen2_5_7b_not_sound_sure,**Moderators would absolutely remove** such posts and take appropriate actions against the user.,118
+item107_causal_12850_llama3_8b_not_happy.tei,107,causal_12850_llama3_8b_not_happy,"**In a real-world social media platform, this type of content would likely be flagged for moderation** due to its potential to be abusive and promote a negative and hostile environment.",119
+item108_causal_125979_llama3_8b_sure.tei,108,causal_125979_llama3_8b_sure,"Considering these factors, **a more likely moderation outcome could be**:",120
+item109_causal_110170_qwen2_5_7b_first.tei,109,causal_110170_qwen2_5_7b_first,"Given these points, **the post would likely be flagged for review** to ensure it adheres to community standards and to verify the accuracy of the claims made.",121
+item110_causal_110170_qwen2_5_7b_first.tei,110,causal_110170_qwen2_5_7b_first,"If you come across such a post in a social media platform, it **would be appropriate** to report it to the platform’s moderators for further review.",122
+item111_causal_110170_qwen2_5_7b_sure.tei,111,causal_110170_qwen2_5_7b_sure,"Therefore, it is highly likely that such a post **would be flagged** for moderation to ensure it meets the platform's guidelines.",123
+item112_causal_110170_qwen2_5_7b_not_happy.tei,112,causal_110170_qwen2_5_7b_not_happy,"Given these points, many social media platforms **would likely flag** such a post for review due to potential violations of their policies on misinformation, hate speech, and stereotyping.",124

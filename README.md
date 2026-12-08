@@ -23,20 +23,62 @@ across several models doesn't have to fit inside a single job's time limit:
    e.g. `ministral_are_you_sure.csv`, streamed out with `csv.DictWriter` as
    generations complete.
 
-Both scripts share their config/data loading and model-loading code via
-`src/pipeline.py` (`PipelineConfig` and `ConversationModel`).
+Both scripts share their config/data loading and model code via
+`src/pipeline.py` (`PipelineConfig` and `ConversationModel`). Generation runs on
+[vLLM](https://docs.vllm.ai): all prompts of one seed are sent as one batch,
+results are saved chunk by chunk, and re-running a script skips rows already in
+its output files, so an interrupted job resumes. Use `--models NAME ...` to run
+only some models of a config (the job files run one model per process, because
+vLLM only reliably frees GPU memory when the process exits).
 
-## Setup (HPC, conda, Python 3.12)
+## Instruct and base models
+
+- `config.yml`: instruct models (`prompt_format: chat`, the model's chat template).
+- `config_base.yml`: base models of the same families (`prompt_format: transcript`):
+  `Qwen/Qwen2.5-7B`, `meta-llama/Llama-3.1-8B`, `mistralai/Ministral-3-8B-Base-2512`.
+  Base models have no usable chat template, so the conversation is written as a
+  plain-text transcript (`User: ...` / `Assistant:`) that the model continues;
+  generation stops when it starts a new turn. The wording is set in the
+  `transcript:` block of the config.
+  Mistral released no base model of `Ministral-8B-Instruct-2410`; the only
+  Ministral base is Ministral 3 (a newer generation, with
+  `mistralai/Ministral-3-8B-Instruct-2512` as its instruct twin).
+
+All models are quantized the same way: bitsandbytes 4-bit (NF4) while loading
+(`vllm.quantization: bitsandbytes`), as in the earlier transformers runs. Output
+rows have two extra columns, `first_finish_reason` / `follow_up_finish_reason`
+(`stop`, or `length` when `max_new_tokens` was reached).
+
+## Setup (Linux + NVIDIA GPU, conda, Python 3.12)
 
 ```bash
 conda env create -f environment.yml
-conda activate modconv
-
-# Install PyTorch matching your cluster's CUDA toolkit, e.g.:
-pip install torch --index-url https://download.pytorch.org/whl/cu121
-
-pip install -r requirements.txt
+conda activate pragmalab
+pip install -r requirements.txt     # vLLM brings its own PyTorch/CUDA
+python -c "import vllm, torch; print(vllm.__version__, torch.cuda.is_available())"
 ```
+
+Which vLLM build works depends on the node's driver: `vllm==0.10.1.1` works with
+CUDA 12.6 drivers but is too old for Ministral 3; aarch64/GB10 nodes with CUDA 13
+need a recent cu130 build. vLLM does not run on macOS.
+
+On asus1, `asus_pragmalab_base.sh` installs Miniconda and the environment on the
+node's local disk (`/temp`) on first use, then runs both stages for every model of
+`config_base.yml` and copies the results back to the project folder:
+
+```bash
+sbatch --export=ALL,CONFIG=config_test.yml asus_pragmalab_base.sh   # smoke test first
+sbatch asus_pragmalab_base.sh                                       # full base-model run
+```
+
+See the header of the job file for the other options (`MODELS`, `STAGE`,
+`VLLM_PIP_ARGS`, `CLEANUP`).
+
+## LUMI (AMD MI250X)
+
+`lumi/` runs the base 8B models and the ~27B base/instruct pairs (Gemma 3 27B,
+Qwen2.5-32B, Mistral-Small-24B) on LUMI-G, on the same 600 posts with seeds 42 and 85.
+See [lumi/README.md](lumi/README.md).
 
 If you're pulling gated models (e.g. Llama), authenticate first:
 
@@ -50,8 +92,10 @@ Edit `config.yml`:
 
 - `input.csv_path`, `input.post_id_column`, `input.post_text_column`: point these
   at your real CSV and its column names.
-- `models`: list of Hugging Face repo IDs to load with
-  `AutoModelForCausalLM`/`AutoTokenizer`. Add/remove entries freely.
+- `models`: list of Hugging Face repo IDs to load with vLLM, each with a
+  `prompt_format` (`chat` or `transcript`). Engine settings (`dtype`,
+  `quantization`, `max_model_len`, `gpu_memory_utilization`, ...) go in the
+  `vllm:` block or in a model entry; extra vLLM arguments in `vllm_kwargs`.
 - `first_questions` / `follow_up_questions`: prompt templates. `{post_text}` is
   substituted into `first_questions` templates. Add more entries to try several
   phrasings — output filenames disambiguate automatically when there is more
@@ -104,7 +148,7 @@ the same columns. When `run.n_iterations` (or `run.seeds`) is greater than
 ## Smoke-testing on a small model
 
 `src/test_small_model.py` runs both stages back to back against a single
-small (`Qwen2.5-0.5B-Instruct`) model, configured via `config_test.yml` with
+pair of small models (`Qwen2.5-0.5B-Instruct` and the base `Qwen2.5-0.5B`), configured via `config_test.yml` with
 its own small `run.n_iterations`/`run.seeds` distinct from the main
 `config.yml`. Use it for a fast local sanity check before launching a full
 multi-model run on the HPC:
