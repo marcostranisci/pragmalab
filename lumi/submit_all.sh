@@ -1,7 +1,7 @@
 #!/bin/bash -l
 # Submit one job per model (login node, from the repo root):
 #   bash lumi/submit_all.sh smoke    [names...]   first 5 posts x 2 seeds, ≤ 1 h, into $SMOKE_OUT
-#   bash lumi/submit_all.sh generate [names...]   all 600 posts x 2 seeds, both stages, into $OUT
+#   bash lumi/submit_all.sh generate [names...]   all posts (1,000) x 2 seeds, both stages, into $OUT
 # Default: every model in lumi/config_lumi.yml. Each job gets tensor_parallel_size GPUs (GCDs),
 # 7 cores and 60 GB per GPU. Models not yet on scratch are refused before anything is queued.
 # Optional: TIME=06:00:00 (generate, default 24 h), STAGE=first|follow_up|classify|all, SMOKE_N=10.

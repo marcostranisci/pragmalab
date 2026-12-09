@@ -12,8 +12,11 @@ export SIF=${SIF:-/project/$PROJECT/$USER/containers/pragmalab_vllm.sif}
 export REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 export CONFIG=${CONFIG:-$REPO/lumi/config_lumi.yml}   # models, prompts, sampling: one file
 export WORK=/scratch/$PROJECT/$USER/pragmalab        # scratch is purged: LUMI-O is the durable copy
-export OUT=$WORK/outputs                             # -> first_replies/, follow_up/
-export SMOKE_OUT=$WORK/smoke                         # smoke tests, same layout
+# One output folder per set of posts. posts1000 = data/seed_posts_1000.csv (the posts in
+# config_lumi.yml); the earlier 600-post run is in $WORK/outputs and LUMI-O pragmalab/outputs.
+export RUN=${RUN:-posts1000}
+export OUT=$WORK/outputs_$RUN                        # -> first_replies/, follow_up/, classification/
+export SMOKE_OUT=$WORK/smoke_$RUN                    # smoke tests, same layout
 export MODELS_DIR=$WORK/models                       # -> $MODELS_DIR/<name>/ (plain weight folders)
 export HF_HOME=$WORK/hf_home                         # HF token and cache, off $HOME
 

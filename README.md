@@ -77,7 +77,8 @@ See the header of the job file for the other options (`MODELS`, `STAGE`,
 ## LUMI (AMD MI250X)
 
 `lumi/` runs the base 8B models and the large base/instruct pairs (Llama 3.1 70B,
-Qwen2.5-32B, Mistral-Small-24B) on LUMI-G, on the same 600 posts with seeds 42 and 85.
+Qwen2.5-32B, Mistral-Small-24B) and the three small instruct models on LUMI-G, on the 1,000
+posts of `data/seed_posts_1000.csv` with seeds 42 and 85 (an earlier run used the 600 posts).
 See [lumi/README.md](lumi/README.md).
 
 `src/classify.py` classifies each post as 1 (moderate) / 0 (do not moderate), 10 times

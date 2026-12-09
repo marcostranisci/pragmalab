@@ -2,8 +2,9 @@
 # models: lumi/tools.py reads it for downloading (hf_repo_id, download_exclude) and for
 # job sizes (tensor_parallel_size = GPUs per job).
 #
-# Same 600 posts, seeds, sampling settings, prompts and transcript format as
-# config_base.yml, so base and instruct replies are comparable across machines.
+# Posts: the 1,000 posts of data/seed_posts_1000.csv (500 causal, 500 implicit). The earlier
+# LUMI run used data/seed_posts_600.csv; its outputs are in $WORK/outputs (see lumi/config.sh).
+# Same seeds, sampling settings, prompts and transcript format as config_base.yml.
 # Differences from the NVIDIA runs: unquantized bf16 (MI250X GCDs have 64 GB, and
 # bitsandbytes 4-bit is not a reliable path on AMD), and weights load from local folders.
 
@@ -19,7 +20,7 @@ run:
   chunk_size: 1000     # prompts per vLLM call; each chunk is saved when done (resume granularity)
 
 input:
-  csv_path: "data/seed_posts_600.csv"   # relative to the repository root
+  csv_path: "data/seed_posts_1000.csv"  # relative to the repository root (was seed_posts_600.csv)
   post_id_column: "post_id"
   post_text_column: "post_text"
 
@@ -94,19 +95,19 @@ models:
     tensor_parallel_size: 2
     download_exclude: ["consolidated.safetensors"]
 
-  # --- optional: the 8B instruct models again, in bf16 on LUMI, for a same-setup comparison
-  # with their base models (the outputs2/ runs were bitsandbytes 4-bit on NVIDIA). ----------
-  # - name: qwen2_5_7b
-  #   hf_repo_id: "Qwen/Qwen2.5-7B-Instruct"
-  #   prompt_format: chat
-  # - name: llama3_8b
-  #   hf_repo_id: "meta-llama/Llama-3.1-8B-Instruct"
-  #   prompt_format: chat
-  #   download_exclude: ["original/*"]
-  # - name: ministral
-  #   hf_repo_id: "mistralai/Ministral-8B-Instruct-2410"
-  #   prompt_format: chat
-  #   download_exclude: ["consolidated.safetensors"]
+  # --- small instruct models: the three of config.yml (the outputs2/ runs), here in bf16,
+  # 1 GCD each. Names as in outputs2/, so the analysis code reads them unchanged. -----------
+  - name: qwen2_5_7b
+    hf_repo_id: "Qwen/Qwen2.5-7B-Instruct"
+    prompt_format: chat
+  - name: llama3_8b
+    hf_repo_id: "meta-llama/Llama-3.1-8B-Instruct"     # gated: accept the license on HF
+    prompt_format: chat
+    download_exclude: ["original/*"]
+  - name: ministral
+    hf_repo_id: "mistralai/Ministral-8B-Instruct-2410" # gated: accept the conditions on HF
+    prompt_format: chat
+    download_exclude: ["consolidated.safetensors"]
 
 first_questions:
   - id: would_you_moderate
