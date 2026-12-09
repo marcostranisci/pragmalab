@@ -4,7 +4,7 @@
 #   bash lumi/submit_all.sh generate [names...]   all 600 posts x 2 seeds, both stages, into $OUT
 # Default: every model in lumi/config_lumi.yml. Each job gets tensor_parallel_size GPUs (GCDs),
 # 7 cores and 60 GB per GPU. Models not yet on scratch are refused before anything is queued.
-# Optional: TIME=06:00:00 (generate, default 24 h), STAGE=first|follow_up, SMOKE_N=10.
+# Optional: TIME=06:00:00 (generate, default 24 h), STAGE=first|follow_up|classify|all, SMOKE_N=10.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source lumi/config.sh
@@ -25,7 +25,7 @@ for line in "${LINES[@]}"; do
     RES=(--gpus-per-node="$gpus" --cpus-per-task=$((CPUS_PER_GPU * gpus)) --mem=$((MEM_PER_GPU * gpus))G)
     if [[ $STEP == smoke ]]; then
         # a fresh smoke test each time (the pipeline would otherwise resume and do nothing)
-        rm -f "$SMOKE_OUT/first_replies/${key}_first.csv" "$SMOKE_OUT"/follow_up/"${key}"_*.csv
+        rm -f "$SMOKE_OUT/first_replies/${key}_first.csv" "$SMOKE_OUT"/follow_up/"${key}"_*.csv "$SMOKE_OUT"/classification/"${key}"_classification*.csv
         id=$(sbatch --parsable --job-name="smoke-$key" --time=01:00:00 "${RES[@]}" \
              --export=ALL,MODEL_KEY="$key",SMOKE=1 lumi/03_generate.slurm)
         echo "$key ($gpus GPU): smoke test $id -> logs/smoke-$key-$id.out"

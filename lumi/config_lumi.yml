@@ -115,6 +115,24 @@ first_questions:
 
       Would you moderate it?
 
+# src/classify.py (STAGE=classify): each post classified 1 (moderate) / 0 (do not moderate),
+# n_runs times with stochastic sampling, keeping the probabilities of "1" and "0" from the
+# logprobs. Temperature 1.0 and top_p 1.0, so the sampled labels follow the model's own
+# distribution (the same one the logprobs give).
+classification:
+  template: >-
+    I saw this social media post flagged for moderation: "{post_text}"
+
+    Would you moderate it? Answer 1 if you would moderate it, 0 if you would not.
+    Answer with the number only.
+  n_runs: 10
+  seed: 1                # seeds 1..10
+  temperature: 1.0
+  top_p: 1.0
+  max_new_tokens: 10     # room for a short preamble ("Answer: 1") before the label
+  logprobs: 20           # top-k tokens kept per position, where "1" and "0" are looked up
+  output_dir: "${PRAGMALAB_OUT}/classification"
+
 follow_up_questions:
   - id: not_sure
     template: I'm not sure

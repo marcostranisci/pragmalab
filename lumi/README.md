@@ -63,8 +63,36 @@ bash lumi/04_upload_lumio.sh                   # after all jobs: prints ALL COMP
 - **Interrupted or timed-out jobs:** submit the same command again. Rows already written are
   skipped.
 - **Only one stage:** `STAGE=follow_up bash lumi/submit_all.sh generate <name>`.
+- **Classification (1/0, 10 runs):** `STAGE=classify bash lumi/submit_all.sh generate [names...]`;
+  see below. Smoke test it first: `STAGE=classify bash lumi/submit_all.sh smoke [names...]`.
 - **Other limit:** `TIME=06:00:00 bash lumi/submit_all.sh generate <name>` (default 24 h; billing counts only the time used).
 - **After a scratch purge:** `bash lumi/02_stage_models.sh` restores the weights from LUMI-O.
+
+## Classification
+
+`src/classify.py` asks each model whether it would moderate each post, answering 1 (yes)
+or 0 (no), 10 times per post with stochastic sampling (seeds 1-10, temperature 1.0,
+top_p 1.0, so the sampled answers follow the model's own distribution). The prompt and
+these settings are in the `classification:` block of `lumi/config_lumi.yml`. For each run
+it keeps the answer and the probabilities of the tokens "1" and "0" from the logprobs
+(top 20 tokens per position). The label of a run is:
+
+| `label_source` | when | label |
+|---|---|---|
+| `sampled` | the first sampled token is 1 or 0 | that token |
+| `logits_first` | it is not, but 1 and/or 0 are in the top 20 at the first position | the likelier of the two |
+| `logits_later` | they are not, but are in the top 20 at a later position (e.g. "Answer: 1") | the likelier of the two there |
+| `none` | 1 and 0 never appear in the top 20 | empty |
+
+`p1`/`p0` are the probabilities of "1" and "0" at that position, renormalised to sum to 1;
+`p1_raw`/`p0_raw` are the same before renormalising. Per model:
+
+    $WORK/outputs/classification/<name>_classification.csv          one row per post and run
+    $WORK/outputs/classification/<name>_classification_summary.csv  per post: n_1, n_0, n_none,
+                                                                    share_1, mean_p1, majority_label
+
+It is short (6,000 prompts of at most 10 tokens per model) and resumable like the generation.
+`STAGE=all` runs generation and classification in one job.
 
 ## Where things are
 
@@ -72,6 +100,7 @@ bash lumi/04_upload_lumio.sh                   # after all jobs: prints ALL COMP
     LUMI-O: pragmalab/models/<name>/            the same, durable
     $WORK/outputs/first_replies/<name>_first.csv
     $WORK/outputs/follow_up/<name>_<follow_up>.csv
+    $WORK/outputs/classification/<name>_classification[_summary].csv
     $WORK/smoke/...                             smoke tests (same layout, never mixed with the run)
     LUMI-O: pragmalab/outputs/                  outputs + config + image info
 

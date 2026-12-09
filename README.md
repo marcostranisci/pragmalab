@@ -80,6 +80,11 @@ See the header of the job file for the other options (`MODELS`, `STAGE`,
 Qwen2.5-32B, Mistral-Small-24B) on LUMI-G, on the same 600 posts with seeds 42 and 85.
 See [lumi/README.md](lumi/README.md).
 
+`src/classify.py` classifies each post as 1 (moderate) / 0 (do not moderate), 10 times
+with stochastic sampling, keeping the probabilities of "1" and "0" from the logprobs
+(when the first sampled token is not 1 or 0, the label comes from the logits). Settings in
+the `classification:` block of the config; details in [lumi/README.md](lumi/README.md#classification).
+
 If you're pulling gated models (e.g. Llama), authenticate first:
 
 ```bash
