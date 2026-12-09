@@ -65,7 +65,7 @@ def main() -> None:
     ap.add_argument("command", choices=["list", "check"])
     ap.add_argument("--config", default="lumi/config_lumi.yml")
     ap.add_argument("names", nargs="*")
-    a = ap.parse_args()
+    a = ap.parse_intermixed_args()   # names may come after --config
     if a.command == "list":
         cmd_list(load_config(a.config), a.names)
     else:
