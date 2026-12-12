@@ -1,0 +1,45 @@
+# Span task: GEPA prompt optimisation (spans/gepa_spans.py) and prediction on unseen sentences (spans/predict.py).
+# The models are served by lumi/05_spans.slurm, one vLLM server per model and GCD; weights in $MODELS_DIR/<name>
+# (lumi/01_download_models.sh, same names as lumi/config_lumi.yml).
+
+models:                       # name -> port of its server
+  qwen2_5_7b: {port: 8101}
+  llama3_8b: {port: 8102}
+  ministral: {port: 8103}
+
+data:
+  # One row per pair of matched spans (format: spans/common.py). Sentences without hedges or boosts: a row
+  # with span_1, label_1, span_2, label_2 empty.
+  files:
+    - data/spans/causal_hs_all_spans.csv
+    - data/spans/implicit_hate_all_spans.csv
+
+labels:
+  - hedge - content
+  - hedge - speaker
+  - hedge - hearer
+  - boost - content
+  - boost - speaker
+  - boost - hearer
+
+# Cross-validation by post: every reply to a post (all models, all turns) is in the same fold, balanced per source.
+folds: 3
+fold_seed: 0
+val_share: 0.25               # of the training posts, for GEPA's candidate selection
+
+seed_instruction_file: spans/seed_instruction.txt
+
+task:                         # the task model: greedy, so a prompt always gives the same answer
+  max_tokens: 400
+  workers: 32                 # parallel requests per run to its server
+
+reflection:                   # the reflection model samples with its own defaults (generation_config.json)
+  max_tokens: 2048
+
+gepa:
+  budget: 3000                # max_metric_calls: sentences answered by the task model, per run
+  n_train: 300                # sentences for the reflection minibatches (sampled from the training posts)
+  n_val: 150                  # sentences to select candidates (sampled from the validation posts)
+  minibatch: 8                # sentences shown to the reflection model per step
+  max_words: 400              # longer instructions are not used (score 0)
+  seed: 0

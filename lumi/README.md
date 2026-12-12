@@ -100,6 +100,12 @@ it keeps the answer and the probabilities of the tokens "1" and "0" from the log
 It is short (6,000 prompts of at most 10 tokens per model) and resumable like the generation.
 `STAGE=all` runs generation and classification in one job.
 
+## Hedges and boosts (GEPA)
+
+`lumi/05_spans.slurm` and `lumi/submit_spans.sh` run the span task of `spans/`: GEPA prompt optimisation over task
+model × reflection model × corpus version, the analysis, and the silver labels on unseen replies. See
+[spans/README.md](../spans/README.md).
+
 ## Where things are
 
     $MODELS_DIR/<name>/                         weights (scratch), with a .download_ok marker

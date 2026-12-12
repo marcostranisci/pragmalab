@@ -10,7 +10,7 @@ From: @BASE_SIF@
     # downgrade anything vLLM was built against.
     python -m pip freeze | grep '==' > /opt/pragmalab/base-constraints.txt
     # mistral_common: tokenizer_mode=mistral (Ministral 3); usually already in the image.
-    python -m pip install --no-cache-dir -c /opt/pragmalab/base-constraints.txt pandas pyyaml mistral_common
+    python -m pip install --no-cache-dir -c /opt/pragmalab/base-constraints.txt pandas pyyaml mistral_common gepa==0.1.4
     python -m pip freeze > /opt/pragmalab/pip-freeze.txt
     chmod -R a+rX /opt/pragmalab
 
@@ -18,7 +18,7 @@ From: @BASE_SIF@
     export PYTHONNOUSERSITE=1        # ignore ~/.local, keep the image self-contained
 
 %test
-    python -c "import vllm, torch, pandas, yaml, mistral_common; print('pragmalab image OK, vllm', vllm.__version__, 'torch', torch.__version__)"
+    python -c "import vllm, torch, pandas, yaml, mistral_common, gepa, openai; print('pragmalab image OK, vllm', vllm.__version__, 'torch', torch.__version__)"
 
 %labels
     Project pragmalab moderation conversations

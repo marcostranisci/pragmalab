@@ -20,6 +20,13 @@ export SMOKE_OUT=$WORK/smoke_$RUN                    # smoke tests, same layout
 export MODELS_DIR=$WORK/models                       # -> $MODELS_DIR/<name>/ (plain weight folders)
 export HF_HOME=$WORK/hf_home                         # HF token and cache, off $HOME
 
+# Span task (spans/, lumi/05_spans.slurm): GEPA prompt optimisation and prediction on unseen sentences.
+# gepa (pure Python) is installed next to the image by lumi/00b_pylib.sh, so the image needs no rebuild;
+# the code adds this folder to its path itself (the image sets its own PYTHONPATH).
+export PRAGMALAB_PYLIB=/project/$PROJECT/$USER/containers/pylib
+export SPANS_OUT=${SPANS_OUT:-$WORK/spans}           # -> <version>/<task>__<reflector>/fold<k>|all/, analysis/, unseen/
+export SPANS_MODELS="qwen2_5_7b llama3_8b ministral"  # the models of spans/config.yml, one GCD each
+
 export CPUS_PER_GPU=7 MEM_PER_GPU=60                 # one small-g billing slice per GCD
 
 # Lustre paths visible inside the container (/scratch etc. are links into /pfs).
