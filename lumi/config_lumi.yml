@@ -130,8 +130,10 @@ classification:
   seed: 1                # seeds 1..10
   temperature: 1.0
   top_p: 1.0
-  max_new_tokens: 10     # room for a short preamble ("Answer: 1") before the label
+  max_new_tokens: 10     # only the first token decides; the rest is kept as the answer's text
   logprobs: 20           # top-k tokens kept per position, where "1" and "0" are looked up
+  answer_prefix:         # start of the answer, per prompt format: the base models then answer with the label
+    transcript: "Answer:"  # "... Assistant: Answer:" (instruct models: their reply as is)
   output_dir: "${PRAGMALAB_OUT}/classification"
 
 follow_up_questions:

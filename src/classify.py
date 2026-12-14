@@ -4,19 +4,19 @@ Every model of the config gets one prompt per post (the `classification.template
 of the config) and answers it `classification.n_runs` times (default 10) with
 stochastic sampling, a different seed per run. For each run we keep:
 
-- the sampled answer, and its first token;
-- the probabilities of the tokens "1" and "0", from the model's logprobs.
+- the sampled answer, and its first token (the first token that is not only whitespace);
+- the probabilities of the tokens "1" and "0" at that position, from the model's logprobs.
 
-The label of a run is decided as follows:
+The answer can be started for the model (`classification.answer_prefix`, per prompt format): for the base models
+the transcript ends with "Assistant: Answer:", so their first token is the label instead of the start of a
+sentence. The label of a run is decided at the first token only:
 
-1. the first sampled token is "1" or "0"          -> that token      (label_source = sampled)
+1. the first token is "1" or "0"                   -> that token       (label_source = sampled)
 2. otherwise, "1" and/or "0" are among the top-k
-   tokens at the first position                    -> the likelier one (label_source = logits_first)
-3. otherwise, the first later position where "1"
-   and/or "0" are among the top-k tokens           -> the likelier one (label_source = logits_later)
-4. otherwise                                       -> no label        (label_source = none)
+   tokens at that position                         -> the likelier one (label_source = logits)
+3. otherwise                                       -> no label         (label_source = none)
 
-p1 / p0 are the probabilities of "1" and "0" at the position used (summed over
+p1 / p0 are the probabilities of "1" and "0" at that position (summed over
 token variants such as "1" and " 1"), renormalised so that p1 + p0 = 1; p1_raw /
 p0_raw are the same before renormalising (how much of the model's probability
 went to the two labels at all). With the default temperature 1.0 and top_p 1.0,
@@ -59,8 +59,9 @@ CLASSIFY_DEFAULTS = {
     "seeds": None,
     "temperature": 1.0,      # 1.0 and top_p 1.0: samples follow the model's own distribution
     "top_p": 1.0,
-    "max_new_tokens": 10,    # room for a short preamble ("Answer: 1") before the label
+    "max_new_tokens": 10,    # only the first token decides; the rest is kept as the answer's text
     "logprobs": 20,          # top-k tokens kept per position (vLLM allows 20 by default)
+    "answer_prefix": {},     # prompt format -> start of the answer, e.g. {"transcript": "Answer:"}
     "output_dir": "output/classification",
 }
 
@@ -100,34 +101,38 @@ def label_mass(position_logprobs: dict) -> dict[str, float]:
 
 
 def decide(output) -> dict:
-    """Label, its source and the label probabilities of one vLLM CompletionOutput."""
+    """Label, its source and the label probabilities of one vLLM CompletionOutput.
+
+    The first token is the first generated token that is not only whitespace: Llama 3 and Qwen 2.5 write the space
+    before a digit as a token of its own (" 1" = " " + "1"). Later positions are never used: after the first token
+    the model is writing something else, and "1"/"0" among its top tokens there say nothing about the answer."""
     positions = output.logprobs or []
     token_ids = list(output.token_ids)
-    first_token = ""
-    if token_ids and positions:
-        lp = positions[0].get(token_ids[0])
-        first_token = lp.decoded_token if lp is not None else ""
+    pos, first_token = None, ""
+    for i, (tid, plp) in enumerate(zip(token_ids, positions)):
+        lp = plp.get(tid)
+        tok = lp.decoded_token if lp is not None else ""
+        if (tok or "").strip():
+            pos, first_token = i, tok
+            break
 
     res = {"first_token": first_token, "label": "", "label_source": "none", "label_position": "",
            "p1": "", "p0": "", "p1_raw": "", "p0_raw": ""}
-
-    def fill(pos: int, label: str, source: str) -> dict:
-        mass = label_mass(positions[pos])
-        total = mass["1"] + mass["0"]
-        res.update(label=label, label_source=source, label_position=pos,
-                   p1_raw=round(mass["1"], 6), p0_raw=round(mass["0"], 6),
-                   p1=round(mass["1"] / total, 6) if total else "",
-                   p0=round(mass["0"] / total, 6) if total else "")
+    if pos is None:
         return res
-
+    mass = label_mass(positions[pos])
+    total = mass["1"] + mass["0"]
     sampled = label_of(first_token)
     if sampled is not None:
-        return fill(0, sampled, "sampled")
-    for pos, plp in enumerate(positions):
-        mass = label_mass(plp)
-        if mass["1"] or mass["0"]:
-            label = "1" if mass["1"] >= mass["0"] else "0"
-            return fill(pos, label, "logits_first" if pos == 0 else "logits_later")
+        label, source = sampled, "sampled"
+    elif total:
+        label, source = ("1" if mass["1"] >= mass["0"] else "0"), "logits"
+    else:
+        return res
+    res.update(label=label, label_source=source, label_position=pos,
+               p1_raw=round(mass["1"], 6), p0_raw=round(mass["0"], 6),
+               p1=round(mass["1"] / total, 6) if total else "",
+               p0=round(mass["0"] / total, 6) if total else "")
     return res
 
 
@@ -187,14 +192,19 @@ def run(pcfg: PipelineConfig) -> None:
                         logprobs=int(s["logprobs"]),
                         stop=cm.transcript["stop"] if cm.prompt_format == "transcript" else None,
                     )
+                    prefix = (s["answer_prefix"] or {}).get(cm.prompt_format) or ""
                     for batch in chunks(recs, pcfg.chunk_size):
                         convs = [[{"role": "user", "content": s["template"].format(post_text=r["post_text"])}]
                                  for r in batch]
-                        if cm.prompt_format == "chat":
+                        if cm.prompt_format == "chat" and prefix:   # the reply starts with the prefix
+                            outs = cm.llm.chat([c + [{"role": "assistant", "content": prefix}] for c in convs], sp,
+                                               add_generation_prompt=False, continue_final_message=True,
+                                               use_tqdm=False)
+                        elif cm.prompt_format == "chat":
                             outs = cm.llm.chat(convs, sp, add_generation_prompt=True, use_tqdm=False)
                         else:
-                            outs = cm.llm.generate([cm.transcript_prompt(c) for c in convs], sp,
-                                                   use_tqdm=False)
+                            outs = cm.llm.generate([cm.transcript_prompt(c) + (" " + prefix if prefix else "")
+                                                    for c in convs], sp, use_tqdm=False)
                         for r, o in zip(batch, outs):
                             co = o.outputs[0]
                             r.update(response=co.text.strip(), finish_reason=co.finish_reason, **decide(co))

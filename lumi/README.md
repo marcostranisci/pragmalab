@@ -81,14 +81,15 @@ or 0 (no), 10 times per post with stochastic sampling (seeds 1-10, temperature 1
 top_p 1.0, so the sampled answers follow the model's own distribution). The prompt and
 these settings are in the `classification:` block of `lumi/config_lumi.yml`. For each run
 it keeps the answer and the probabilities of the tokens "1" and "0" from the logprobs
-(top 20 tokens per position). The label of a run is:
+(top 20 tokens per position). For the base models the transcript ends with `Assistant: Answer:`
+(`answer_prefix`), so that their first token is the answer. The label of a run is decided at the first token
+that is not only whitespace (Llama 3 and Qwen 2.5 write the space before a digit as a token of its own):
 
 | `label_source` | when | label |
 |---|---|---|
-| `sampled` | the first sampled token is 1 or 0 | that token |
-| `logits_first` | it is not, but 1 and/or 0 are in the top 20 at the first position | the likelier of the two |
-| `logits_later` | they are not, but are in the top 20 at a later position (e.g. "Answer: 1") | the likelier of the two there |
-| `none` | 1 and 0 never appear in the top 20 | empty |
+| `sampled` | the first token is 1 or 0 | that token |
+| `logits` | it is not, but 1 and/or 0 are in the top 20 at that position | the likelier of the two |
+| `none` | 1 and 0 are not in the top 20 there | empty |
 
 `p1`/`p0` are the probabilities of "1" and "0" at that position, renormalised to sum to 1;
 `p1_raw`/`p0_raw` are the same before renormalising. Per model:
