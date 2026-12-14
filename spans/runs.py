@@ -12,13 +12,13 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import VERSIONS, load_config  # noqa: E402
+from common import load_config, versions  # noqa: E402
 
 
-def grid(cfg, versions=None, tasks=None, reflectors=None, folds=None):
+def grid(cfg, versions_=None, tasks=None, reflectors=None, folds=None):
     models = list(cfg["models"])
     folds = folds or [str(k) for k in range(int(cfg["folds"]))] + ["all"]
-    for v in versions or VERSIONS:
+    for v in versions_ or versions(cfg):
         for t in tasks or models:
             for r in reflectors or models:
                 for f in folds:

@@ -2,23 +2,30 @@
 the reflection feedback, and the client of the vLLM servers.
 
 The task. A model reads an instruction and ONE sentence of a model reply, and returns the hedges and boosts in it:
-spans copied from the sentence, each with one of the labels `<hedge|boost> - <content|speaker|hearer>`.
+spans copied from the sentence, each labelled `hedge` or `boost` (coarse level only; a sentence with neither is
+`none`: no spans).
 
-Annotated data (data/spans/*_all_spans.csv, one row per pair of matched spans of the two annotators):
-    sentence        the sentence, the row's spans in **bold** (bold is removed to get the plain sentence)
-    message_id      <post_id>_<reply model>_<turn>   e.g. causal_99949_qwen2_5_7b_not_happy
-    span_1, label_1 annotator 1's span and label (empty = annotator 1 marked nothing there)
-    span_2, label_2 annotator 2's span and label (empty = annotator 2 marked nothing there)
-A sentence without any hedge or boost is a row with all four empty. Rows with the same message_id and plain
-sentence are one sentence.
+Corpus versions: one file each (spans/config.yml, data.versions), read in one of two formats:
 
-Corpus versions (what a prediction is scored against):
-    aggregated     spans where the two annotators agree at the coarse level (both hedge or both boost): one gold
-                   span per agreeing pair, covering both annotators' spans; either annotator's fine label counts as
-                   correct. Spans where they disagree (coarse) or that only one annotator marked are left out:
-                   a prediction there counts neither as right nor as wrong.
-    disaggregated  each annotator separately: the score is the mean of the scores against annotator 1 and against
-                   annotator 2.
+  pairs format (in_agreement.csv, resolved.csv): one row per gold span or per sentence without spans
+      source          agreement   both annotators marked overlapping spans with the same coarse label; the gold
+                                  span covers both (annotator_1, annotator_2: 'label: "span"')
+                      resolution  a coarse disagreement decided by a resolver (resolver_label); the span is
+                                  annotator_1's
+                      no_span     a sentence that neither annotator marked
+  disaggregated format (disaggregated.csv): one row per span of one annotator (annotator_id, span, label; the
+      other annotator of the text is other_annotator_id), or per sentence without spans (source no_span)
+
+Both: plain_sentence is the sentence, sentence the same with the row's span in **bold** (used to find the span
+when its words occur twice), message_id is <post_id>_<reply model>_<turn>. Rows with the same message_id and
+plain_sentence are one sentence. The versions cover different sentences (their no_span sentences are different
+samples); a sentence is scored only against the versions that contain it.
+
+Scoring against a version:
+  pairs format   the version's gold spans. A prediction on words that one annotator marked but the version does
+                 not contain (a span only one annotator marked, or an unresolved disagreement; taken from the
+                 disaggregated file) counts neither as right nor as wrong (data.ignore_unagreed).
+  disaggregated  each annotator separately: the mean of the scores against the two annotators of the text.
 
 Matching, as annotation/agreement.py: a predicted span is correct if it overlaps (by at least one character) a gold
 span with the same label; precision = correct predicted spans / predicted spans, recall = gold spans overlapped by a
@@ -26,6 +33,7 @@ correct prediction / gold spans.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import random
@@ -42,7 +50,6 @@ REPO = Path(__file__).resolve().parents[1]
 if os.environ.get("PRAGMALAB_PYLIB"):  # LUMI: gepa installed next to the image (lumi/00b_pylib.sh)
     sys.path.append(os.environ["PRAGMALAB_PYLIB"])
 
-VERSIONS = ("aggregated", "disaggregated")
 MODEL_RE = r"(qwen2_5_7b|llama3_8b|ministral)"
 SENT_BOUND = re.compile(r"(?<=[.!?])\s+|\n+")  # as annotation/agreement.py
 
@@ -51,14 +58,16 @@ def load_config(path: str | Path | None = None) -> dict:
     return yaml.safe_load(open(path or REPO / "spans" / "config.yml", encoding="utf-8"))
 
 
-def coarse(label: str | None) -> str | None:
-    return label.split(" - ")[0] if label else None
+def versions(cfg: dict) -> list[str]:
+    return list(cfg["data"]["versions"])
 
 
-def norm_label(s) -> str | None:
-    if not isinstance(s, str) or not s.strip():
+def coarse(label) -> str | None:
+    """'hedge - content' / 'Hedge' / 'boost' -> 'hedge' / 'boost'; anything else -> None."""
+    if not isinstance(label, str) or not label.strip():
         return None
-    return re.sub(r"\s*-\s*", " - ", s.strip().lower())
+    c = label.strip().lower().split("-")[0].strip()
+    return c if c in ("hedge", "boost") else None
 
 
 # ---------------------------------------------------------------- data
@@ -82,120 +91,167 @@ def _find(text: str, span: str, near: list[tuple[int, int]]) -> tuple[int, int] 
     return None
 
 
-def _bold(marked: str) -> tuple[str, list[tuple[int, int]]]:
-    """(plain sentence, bold segments in plain coordinates)."""
-    plain, segs, pos = [], [], 0
+def _bold(marked: str, plain: str) -> list[tuple[int, int]]:
+    """Bold segments of `marked`, in the coordinates of `plain`."""
+    raw, segs, pos = [], [], 0
     for i, part in enumerate(marked.split("**")):
         if i % 2 == 1:
             segs.append((pos, pos + len(part)))
-        plain.append(part)
+        raw.append(part)
         pos += len(part)
-    return "".join(plain), segs
+    off = "".join(raw).find(plain)
+    return [(s - off, e - off) for s, e in segs] if off >= 0 else []
 
 
-def load_sentences(files: list[str]) -> list[dict]:
-    """One dict per annotated sentence: id, sentence, source, post_id, reply_model, turn, ann (annotator -> spans),
-    pairs (matched spans of the two annotators)."""
-    import pandas as pd
+PAIR_RE = re.compile(r'^\s*([^:]+?)\s*:\s*"(.*)"\s*$', re.S)
 
-    items: dict[tuple, dict] = {}
-    per_message = Counter()
-    lost = Counter()
-    for f in files:
-        f = Path(f) if Path(f).is_absolute() else REPO / f
-        df = pd.read_csv(f, dtype=str, keep_default_na=False)
-        source = f.name.split("_all_spans")[0].split("_disagreement")[0]
-        for r in df.to_dict("records"):
-            mid = r["message_id"]
-            m = re.match(rf"^(.*?)_{MODEL_RE}_(.+)$", mid)
-            if not m:  # e.g. "item174/would_you_moderate": a span across the user prompt, not a reply
-                lost["not a model reply"] += 1
-                continue
-            raw, segs = _bold(r["sentence"])
-            lead = len(raw) - len(raw.lstrip())
-            plain = raw.strip()
-            segs = [(s - lead, e - lead) for s, e in segs]
-            key = (mid, plain)
-            if key not in items:
-                items[key] = {"id": f"{mid}#{per_message[mid]}", "sentence": plain, "source": source,
-                              "message_id": mid, "post_id": m.group(1), "reply_model": m.group(2),
-                              "turn": m.group(3), "ann": {"1": set(), "2": set()}, "pairs": []}
-                per_message[mid] += 1
-            it = items[key]
-            spans = {}
-            for a in ("1", "2"):
-                lab, txt = norm_label(r.get(f"label_{a}")), (r.get(f"span_{a}") or "").strip()
-                if not txt or not lab:
-                    spans[a] = None
-                    continue
-                pos = _find(plain, txt, segs)
-                if pos is None:
-                    lost[f"span not found in its sentence (annotator {a})"] += 1
-                    spans[a] = None
-                    continue
-                spans[a] = (pos[0], pos[1], lab)
-                it["ann"][a].add(spans[a])
-            if spans["1"] or spans["2"]:
-                it["pairs"].append((spans["1"], spans["2"]))
+
+def _merge(spans: list[list]) -> list[dict]:
+    """Overlapping spans with the same label become one."""
     out = []
-    for it in items.values():
-        it["ann"] = {a: sorted(v) for a, v in it["ann"].items()}
-        out.append(it)
-    if lost:
-        print(f"[data] skipped: {dict(lost)}", flush=True)
+    for a, b, lab in sorted(spans):
+        same = [o for o in out if o[2] == lab and a < o[1] and o[0] < b]
+        if same:
+            same[0][0], same[0][1] = min(same[0][0], a), max(same[0][1], b)
+        else:
+            out.append([a, b, lab])
     return out
 
 
+def load_corpus(cfg: dict) -> list[dict]:
+    """One dict per sentence: id, sentence, dataset, message_id, post_id, reply_model, turn, disagreement (the
+    annotators did not agree on every span of it), gold: {version: [{'annotator', 'spans', 'ignore'}]}.
+    A gold span is {'start', 'end', 'labels': [label], 'text'}."""
+    import pandas as pd
+
+    items: dict[tuple, dict] = {}
+    lost = Counter()
+    dis_spans = defaultdict(list)       # key -> every annotator span (for the ignored regions)
+    dis_versions = []
+
+    def item(r) -> dict | None:
+        mid, plain = r["message_id"], r["plain_sentence"].strip()
+        m = re.match(rf"^(.*?)_{MODEL_RE}_(.+)$", mid)
+        if not m:  # e.g. "item174/would_you_moderate": a span across the user prompt, not a reply
+            lost["not a model reply"] += 1
+            return None
+        key = (mid, plain)
+        if key not in items:
+            items[key] = {"id": f"{mid}#{hashlib.md5(plain.encode()).hexdigest()[:8]}", "sentence": plain,
+                          "dataset": r.get("dataset", ""), "message_id": mid, "post_id": m.group(1),
+                          "reply_model": m.group(2), "turn": m.group(3), "disagreement": False, "gold": {}}
+        return items[key]
+
+    def locate(r, text) -> tuple[int, int] | None:
+        plain = r["plain_sentence"].strip()
+        pos = _find(plain, text, _bold(r["sentence"], plain))
+        if pos is None:
+            lost["span not found in its sentence"] += 1
+        return pos
+
+    for version, f in cfg["data"]["versions"].items():
+        path = Path(f) if Path(f).is_absolute() else REPO / f
+        df = pd.read_csv(path, dtype=str, keep_default_na=False)
+        if "annotator_id" in df.columns:  # disaggregated format
+            dis_versions.append(version)
+            per = defaultdict(lambda: defaultdict(set))
+            pair = defaultdict(set)
+            for r in df.to_dict("records"):
+                it = item(r)
+                if it is None:
+                    continue
+                per[it["id"]]
+                if r["source"] == "no_span":
+                    continue
+                for a in (r["annotator_id"], r["other_annotator_id"]):
+                    if a:
+                        pair[it["id"]].add(a)
+                if r.get("status") not in ("", "agreement"):
+                    it["disagreement"] = True
+                lab, pos = coarse(r["label"]), locate(r, r["span"])
+                if lab and pos:
+                    per[it["id"]][r["annotator_id"]].add((pos[0], pos[1], lab))
+                    dis_spans[it["id"]].append(pos)
+            by_id = {it["id"]: it for it in items.values()}
+            for iid, anns in per.items():
+                ids = sorted(pair[iid] | set(anns)) or ["1", "2"]
+                ids = (ids + ["2"])[:2] if len(ids) < 2 else ids
+                s = by_id[iid]["sentence"]
+                by_id[iid]["gold"][version] = [
+                    {"annotator": a, "ignore": [],
+                     "spans": [{"start": x, "end": y, "labels": [lab], "text": s[x:y]}
+                               for x, y, lab in _merge([list(t) for t in anns.get(a, ())])]} for a in ids]
+        else:  # pairs format
+            spans = defaultdict(list)
+            seen = set()
+            for r in df.to_dict("records"):
+                it = item(r)
+                if it is None:
+                    continue
+                seen.add(it["id"])
+                if r["source"] == "no_span":
+                    continue
+                if r["source"] == "resolution":
+                    texts, lab = [r["annotator_1"]], coarse(r["resolver_label"] or r["coarse_label"])
+                else:
+                    texts, lab = [r["annotator_1"], r["annotator_2"]], coarse(r["coarse_label"])
+                pos = []
+                for t in texts:
+                    m = PAIR_RE.match(t or "")
+                    p = locate(r, m.group(2)) if m else None
+                    if p:
+                        pos.append(p)
+                if lab and pos:
+                    spans[it["id"]].append([min(p[0] for p in pos), max(p[1] for p in pos), lab])
+            for it in items.values():
+                if it["id"] in seen:
+                    s = it["sentence"]
+                    it["gold"][version] = [{"annotator": "gold", "ignore": [],
+                                            "spans": [{"start": x, "end": y, "labels": [lab], "text": s[x:y]}
+                                                      for x, y, lab in _merge(spans.get(it["id"], []))]}]
+
+    if cfg["data"].get("ignore_unagreed", True) and dis_versions:
+        for it in items.values():
+            for version, golds in it["gold"].items():
+                if version in dis_versions:
+                    continue
+                g = golds[0]
+                regions = [p for p in dis_spans.get(it["id"], [])
+                           if not any(p[0] < s["end"] and s["start"] < p[1] for s in g["spans"])]
+                g["ignore"] = [{"start": a, "end": b} for a, b in sorted(set(regions))]
+    if lost:
+        print(f"[data] skipped: {dict(lost)}", flush=True)
+    return list(items.values())
+
+
 def gold(item: dict, version: str) -> list[dict]:
-    """Gold of one sentence. aggregated: [{'spans': [...], 'ignore': [...]}]; disaggregated: one entry per annotator.
-    A gold span is {'start', 'end', 'labels' (accepted fine labels), 'text'}."""
-    s = item["sentence"]
+    return item["gold"][version]
 
-    def span(a, b, labels):
-        return {"start": a, "end": b, "labels": sorted(labels), "text": s[a:b]}
 
-    if version == "disaggregated":
-        return [{"annotator": a, "spans": [span(x, y, {lab}) for x, y, lab in item["ann"][a]], "ignore": []}
-                for a in ("1", "2")]
-    agreed, ignore = [], []
-    for p1, p2 in item["pairs"]:
-        if p1 and p2 and coarse(p1[2]) == coarse(p2[2]):
-            agreed.append([min(p1[0], p2[0]), max(p1[1], p2[1]), {p1[2], p2[2]}])
-        else:
-            for p in (p1, p2):
-                if p:
-                    ignore.append([p[0], p[1]])
-    merged = []  # overlapping agreed spans (one span paired with two of the other annotator) are one gold span
-    for a, b, labs in sorted(agreed, key=lambda x: x[0]):
-        if merged and a < merged[-1][1] and coarse(next(iter(labs))) == coarse(next(iter(merged[-1][2]))):
-            merged[-1][1] = max(merged[-1][1], b)
-            merged[-1][2] |= labs
-        else:
-            merged.append([a, b, set(labs)])
-    ignore = [r for r in ignore if not any(r[0] < m[1] and m[0] < r[1] for m in merged)]
-    return [{"annotator": "agreed", "spans": [span(a, b, labs) for a, b, labs in merged],
-             "ignore": [{"start": a, "end": b} for a, b in ignore]}]
+def has_spans(item: dict, version: str) -> bool:
+    return any(g["spans"] for g in item["gold"][version])
 
 
 def folds(items: list[dict], k: int, seed: int) -> dict[str, int]:
-    """post_id -> fold (0..k-1), balanced per source: every reply to a post, every turn, is in the same fold."""
+    """post_id -> fold (0..k-1), balanced per dataset: every reply to a post, every turn, is in the same fold."""
     out = {}
-    by_source = defaultdict(set)
+    by_ds = defaultdict(set)
     for it in items:
-        by_source[it["source"]].add(it["post_id"])
-    for src in sorted(by_source):
-        posts = sorted(by_source[src])
-        random.Random(f"{seed}-{src}").shuffle(posts)
+        by_ds[it["dataset"]].add(it["post_id"])
+    for ds in sorted(by_ds):
+        posts = sorted(by_ds[ds] - set(out))
+        random.Random(f"{seed}-{ds}").shuffle(posts)
         for i, p in enumerate(posts):
             out[p] = i % k
     return out
 
 
-def split(items: list[dict], fold: str, k: int, seed: int, val_share: float) -> tuple[list, list, list]:
-    """(train, val, test) for fold '0'..'k-1' (test = that fold) or 'all' (no test). Train and val are split by post."""
+def split(items: list[dict], version: str, fold: str, k: int, seed: int, val_share: float):
+    """(train, val, test) for fold '0'..'k-1' or 'all' (no test). Train and val: the version's sentences of the
+    other folds, split by post. Test: every sentence of the fold, of any version (each version is scored on its own)."""
     f = folds(items, k, seed)
     test = [it for it in items if fold != "all" and f[it["post_id"]] == int(fold)]
-    rest = [it for it in items if fold == "all" or f[it["post_id"]] != int(fold)]
+    rest = [it for it in items if version in it["gold"] and (fold == "all" or f[it["post_id"]] != int(fold))]
     posts = sorted({it["post_id"] for it in rest})
     random.Random(f"{seed}-val-{fold}").shuffle(posts)
     val_posts = set(posts[:max(1, round(len(posts) * val_share))])
@@ -204,12 +260,25 @@ def split(items: list[dict], fold: str, k: int, seed: int, val_share: float) -> 
     return train, val, test
 
 
+def sample(items: list[dict], version: str, n: int, rng: random.Random, balance: bool) -> list[dict]:
+    """n sentences; balance: half with spans and half without (as far as there are enough)."""
+    if not balance:
+        return rng.sample(items, min(n, len(items)))
+    pos = [it for it in items if has_spans(it, version)]
+    neg = [it for it in items if not has_spans(it, version)]
+    n_pos = min(len(pos), max(n - len(neg), n // 2))
+    n_neg = min(len(neg), n - n_pos)
+    out = rng.sample(pos, n_pos) + rng.sample(neg, n_neg)
+    rng.shuffle(out)
+    return out
+
+
 # ---------------------------------------------------------------- prompts and answers
 
 def output_format(labels: list[str]) -> str:
     return ("Answer only with a JSON object, with no other text: "
             '{"spans": [{"text": "<the exact words, copied from the sentence>", "label": "<label>"}]}, '
-            "where <label> is one of: " + "; ".join(labels) + '. If the sentence has none, answer {"spans": []}.')
+            "where <label> is " + " or ".join(labels) + '. If the sentence has none, answer {"spans": []}.')
 
 
 def build_prompt(instruction: str, sentence: str, labels: list[str]) -> str:
@@ -240,7 +309,7 @@ def parse_answer(answer: str, sentence: str, labels: list[str]) -> dict:
             errors.append(f"not a span object: {str(x)[:60]}")
             continue
         text = str(x.get("text", x.get("span", ""))).strip().strip('"').strip()
-        lab = norm_label(x.get("label"))
+        lab = coarse(x.get("label"))
         if lab not in labels:
             errors.append(f'invalid label "{x.get("label")}"')
             lab = None
@@ -264,14 +333,12 @@ def _ov(a, b) -> bool:
 
 def counts(pred: list[dict], g: dict, key: str = "label") -> tuple[int, int, int, int]:
     """(#pred correct, #pred, #gold found, #gold) as annotation/agreement.match_counts. key: 'label' (fine label),
-    'coarse' (hedge/boost) or 'span' (any label). Predictions only overlapping an ignored region are left out."""
+    'span' (any label). Predictions only overlapping an ignored region are left out."""
     def same(p, s):
         if not _ov(p, s):
             return False
         if key == "span":
             return True
-        if key == "coarse":
-            return coarse(p["label"]) in {coarse(x) for x in s["labels"]}
         return p["label"] in s["labels"]
 
     gs = g["spans"]
@@ -302,7 +369,7 @@ def feedback(item: dict, golds: list[dict], parsed: dict) -> str:
     pred = parsed["spans"]
     lines = []
     for g in golds:
-        who = "The annotators (both)" if g["annotator"] == "agreed" else f"Annotator {g['annotator']}"
+        who = "The annotators" if g["annotator"] == "gold" else f"Annotator {g['annotator']}"
         marked = "; ".join(f'"{s["text"]}" ({" or ".join(s["labels"])})' for s in g["spans"]) or "nothing"
         lines.append(f"{who} marked: {marked}.")
         notes = []
@@ -316,13 +383,13 @@ def feedback(item: dict, golds: list[dict], parsed: dict) -> str:
             if p["start"] >= 0 and not any(_ov(p, s) for s in g["spans"]) \
                     and not any(_ov(p, r) for r in g["ignore"]):
                 notes.append(f'"{p["text"]}" ({p["label"]}) is not a hedge or boost for '
-                             f'{"them" if g["annotator"] == "agreed" else "this annotator"}')
+                             f'{"them" if g["annotator"] == "gold" else "this annotator"}')
         if notes:
             lines.append("  Compared with the answer: " + "; ".join(notes) + ".")
         elif not parsed["errors"]:
             lines.append("  The answer matches." if g["spans"] or pred else "  The answer also marks nothing.")
     if any(r for g in golds for r in g["ignore"]):
-        lines.append("(The annotators disagreed on other words of this sentence; those do not count.)")
+        lines.append("(Other words of this sentence were marked by only one annotator; those do not count.)")
     if parsed["errors"]:
         lines.append("Problems with the answer: " + "; ".join(parsed["errors"]) + ".")
     return "\n".join(lines)

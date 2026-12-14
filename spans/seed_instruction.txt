@@ -1,8 +1,7 @@
-Find the hedges and boosts in the sentence. A hedge is a word or phrase that weakens the speaker's commitment or softens what is said (for example: may, might, could, possibly, I think, it seems, somewhat). A boost is a word or phrase that strengthens the commitment or makes what is said more forceful (for example: definitely, clearly, absolutely, I am sure, it is crucial, must).
+Find the hedges and boosts in the sentence.
 
-Give each one a label with its target:
-- content: it qualifies the claim or proposition itself (e.g. "could be misleading", "is widely considered").
-- speaker: it expresses the speaker's own stance or certainty (e.g. "I believe", "I am certain", "I would recommend").
-- hearer: it is aimed at the person addressed, softening or reinforcing what is asked of them or said about them (e.g. "you might want to", "understandable").
+A hedge is a word or phrase that weakens the speaker's commitment to what is said or softens it: it makes a claim less certain, less direct or less forceful (for example: may, might, could, possibly, I think, it seems, generally, somewhat, would, you might want to).
 
-Mark the shortest stretch of words that carries the hedge or boost. A sentence can have several, or none.
+A boost is a word or phrase that strengthens the speaker's commitment or makes what is said more certain or more forceful (for example: definitely, clearly, absolutely, certainly, I am sure, it is crucial, must, indeed).
+
+Mark the words that carry the hedge or the boost, copied exactly from the sentence, and label each one hedge or boost. A sentence can have several, or none.

@@ -8,21 +8,17 @@ models:                       # name -> port of its server
   ministral: {port: 8103}
 
 data:
-  # One row per pair of matched spans (format: spans/common.py). Sentences without hedges or boosts: a row
-  # with span_1, label_1, span_2, label_2 empty.
-  files:
-    - data/spans/causal_hs_all_spans.csv
-    - data/spans/implicit_hate_all_spans.csv
+  # One file per corpus version (formats: spans/common.py). The name is the version's name everywhere.
+  versions:
+    in_agreement: data/spans/in_agreement.csv     # spans both annotators marked as hedge or as boost
+    resolved: data/spans/resolved.csv             # the same + coarse disagreements decided by a resolver
+    disaggregated: data/spans/disaggregated.csv   # every annotator's own spans
+  # in_agreement / resolved: a prediction on words only one annotator marked counts neither as right nor wrong
+  ignore_unagreed: true
 
-labels:
-  - hedge - content
-  - hedge - speaker
-  - hedge - hearer
-  - boost - content
-  - boost - speaker
-  - boost - hearer
+labels: [hedge, boost]        # coarse level only; a sentence with neither: no spans
 
-# Cross-validation by post: every reply to a post (all models, all turns) is in the same fold, balanced per source.
+# Cross-validation by post: every reply to a post (all models, all turns) is in the same fold, balanced per dataset.
 folds: 3
 fold_seed: 0
 val_share: 0.25               # of the training posts, for GEPA's candidate selection
@@ -40,6 +36,7 @@ gepa:
   budget: 3000                # max_metric_calls: sentences answered by the task model, per run
   n_train: 300                # sentences for the reflection minibatches (sampled from the training posts)
   n_val: 150                  # sentences to select candidates (sampled from the validation posts)
+  balance: true               # samples half with spans, half without (the versions have different shares)
   minibatch: 8                # sentences shown to the reflection model per step
   max_words: 400              # longer instructions are not used (score 0)
   seed: 0
