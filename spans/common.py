@@ -407,13 +407,21 @@ class Server:
                              max_retries=3)
 
     def chat(self, prompt: str, **kw) -> str:
-        try:
-            r = self.client.chat.completions.create(model=self.name, messages=[{"role": "user", "content": prompt}],
-                                                    **kw)
-            return r.choices[0].message.content or ""
-        except Exception as e:  # e.g. a prompt longer than max_model_len: an empty answer, logged
-            print(f"!! {self.name}: request failed: {str(e)[:300]}", flush=True)
-            return ""
+        import openai
+        for attempt in range(8):
+            try:
+                r = self.client.chat.completions.create(model=self.name,
+                                                        messages=[{"role": "user", "content": prompt}], **kw)
+                return r.choices[0].message.content or ""
+            except openai.BadRequestError as e:  # e.g. a prompt longer than max_model_len: an empty answer, logged
+                print(f"!! {self.name}: request refused: {str(e)[:300]}", flush=True)
+                return ""
+            except (openai.APIConnectionError, openai.APITimeoutError, openai.InternalServerError) as e:
+                # server busy or down: wait and retry; if it stays down, stop the run (it resumes on the next
+                # submit) rather than score empty answers
+                print(f"!! {self.name}: request failed ({attempt + 1}/8): {str(e)[:200]}", flush=True)
+                time.sleep(min(60, 2 ** attempt))
+        raise RuntimeError(f"server {self.name} on port {self.port} not answering")
 
     def chat_many(self, prompts: list[str], **kw) -> list[str]:
         with ThreadPoolExecutor(self.workers) as ex:

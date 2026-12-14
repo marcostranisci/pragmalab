@@ -3,10 +3,10 @@ two of them (the silver labels).
 
     # predictions of each combination (its 'all' run's best instruction), resumable:
     python spans/predict.py predict --out $SPANS_OUT --sentences $SPANS_OUT/unseen/sentences.csv \\
-        --combos aggregated/qwen2_5_7b/llama3_8b disaggregated/ministral/qwen2_5_7b
+        --combos in_agreement/qwen2_5_7b/llama3_8b resolved/ministral/qwen2_5_7b
     # overlap of two combinations (CPU):
-    python spans/predict.py overlap --out $SPANS_OUT --combos aggregated/qwen2_5_7b/llama3_8b \\
-        disaggregated/ministral/qwen2_5_7b
+    python spans/predict.py overlap --out $SPANS_OUT --combos in_agreement/qwen2_5_7b/llama3_8b \\
+        resolved/ministral/qwen2_5_7b
 
 A combination is <version>/<task>/<reflector>; <version>/<task>/seed is the task model with the seed instruction.
 predict writes <out>/unseen/<version>__<task>__<reflector>.jsonl (one line per sentence: id, answer, spans,

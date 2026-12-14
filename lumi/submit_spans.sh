@@ -3,12 +3,12 @@
 #   bash lumi/submit_spans.sh smoke                 every task x reflector x version, fold 0 only, small samples
 #                                                   (40 train, 30 val sentences, budget 200: a few reflections),
 #                                                   into $WORK/spans_smoke (fresh each time), <= 1 h
-#   bash lumi/submit_spans.sh optimize              the whole grid (72 GEPA runs), resumable, into $SPANS_OUT
+#   bash lumi/submit_spans.sh optimize              the whole grid (108 GEPA runs), resumable, into $SPANS_OUT
 #   bash lumi/submit_spans.sh analyze               combos.csv and pairs.csv (login node, CPU, in the container)
 #   bash lumi/submit_spans.sh predict <combo> ...   predictions on unseen sentences (+ overlap of two combos)
-# A combo is <version>/<task>/<reflector>, e.g. aggregated/qwen2_5_7b/llama3_8b (<version>/<task>/seed = the seed
+# A combo is <version>/<task>/<reflector>, e.g. in_agreement/qwen2_5_7b/llama3_8b (<version>/<task>/seed = the seed
 # instruction). Optional: TIME=12:00:00, SPANS_PARALLEL=18, SPANS_BUDGET=..., SPANS_FOLDS="0 1",
-# SPANS_VERSIONS=aggregated, UNSEEN_OUTPUTS=$WORK/outputs_posts1000 UNSEEN_MODELS="qwen2_5_7b ..." (predict).
+# SPANS_VERSIONS=in_agreement, UNSEEN_OUTPUTS=$WORK/outputs_posts1000 UNSEEN_MODELS="qwen2_5_7b ..." (predict).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source lumi/config.sh
