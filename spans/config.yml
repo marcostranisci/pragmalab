@@ -55,6 +55,9 @@ external:
       id: google/gemma-3-27b-it
     deepseek_v3:
       id: deepseek/deepseek-chat-v3-0324
+    glm:                      # Zhipu AI, open weights (MIT)
+      id: z-ai/glm-4.6                      # check for the current GLM on openrouter.ai/z-ai
+      extra: {reasoning: {enabled: false}}  # answer directly, no thinking mode
     claude_haiku:             # the cheapest Anthropic model
       id: anthropic/claude-haiku-4.5        # check for the current Haiku on openrouter.ai/anthropic
     openai_mini:              # a low-cost OpenAI model
