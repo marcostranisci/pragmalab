@@ -168,8 +168,9 @@ def fname(prompt: str) -> str:
     return prompt.replace("/", "__")
 
 
-def qwen_reference(spans: Path, prompt: str, ids: set[str]) -> dict:
-    """The GEPA setup's own test predictions (its task model, fold prompts) on the given sentences."""
+def qwen_reference(spans: Path, prompt: str, ids: set[str], kind: str = "best") -> dict:
+    """The GEPA setup's own test predictions (its task model; kind 'best': the fold prompts, 'seed': the seed
+    prompt, the same for every setup of a task model) on the given sentences."""
     if prompt == "seed":
         return {}
     v, task, refl = prompt.split("/")
@@ -177,7 +178,7 @@ def qwen_reference(spans: Path, prompt: str, ids: set[str]) -> dict:
     for f in sorted((spans / v / f"{task}__{refl}").glob("fold*/test_predictions.jsonl")):
         for line in open(f):
             r = json.loads(line)
-            if r["prompt"] == "best" and r["id"] in ids:
+            if r["prompt"] == kind and r["id"] in ids:
                 preds[r["id"]] = r["spans"]
     return preds
 
@@ -320,6 +321,11 @@ def main():
             task = p.split("/")[1]
             runs[f"{p}@{task}(LUMI)"] = ref
             meta[f"{p}@{task}(LUMI)"] = {"model": task, "prompt": p, "n": len(ref)}
+            if f"seed@{task}(LUMI)" not in runs:  # the task model with the seed prompt (what an 'all' run may keep)
+                sref = qwen_reference(spans, p, idset, "seed")
+                if len(sref) == len(idset):
+                    runs[f"seed@{task}(LUMI)"] = sref
+                    meta[f"seed@{task}(LUMI)"] = {"model": task, "prompt": "seed", "n": len(sref)}
     res = score_table(runs, sub, cfg, meta)
     res.to_csv(out / "results.csv", index=False)
     prs = pair_table(runs, sub, cfg)
