@@ -16,11 +16,13 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from common import SENT_BOUND  # noqa: E402
+from fix_decoding import is_bytelevel, is_spaceless, repair  # noqa: E402
 
 
 def sentences(text: str) -> list[str]:
-    text = text.replace("**", "")
+    text = repair(text).replace("**", "")
     return [s.strip() for s in SENT_BOUND.split(text) if re.search(r"[^\W\d_]", s or "")]  # with letters
 
 
@@ -41,9 +43,14 @@ def main():
         replies += [(r["post_id"], r["model"], r["follow_up_question_id"], r["seed"], r["follow_up_response"])
                     for r in d.to_dict("records")]
     rows = []
+    from collections import Counter
+    fixed, broken = Counter(), Counter()
     for post, model, turn, seed, text in replies:
         if (a.models and model not in a.models) or (a.seeds and int(seed) not in a.seeds):
             continue
+        fixed[model] += is_bytelevel(text)
+        if is_spaceless(repair(text)):
+            broken[model] += 1
         mid = f"{post}_{model}_{turn}"
         for i, s in enumerate(sentences(text)):
             rows.append({"id": f"{mid}_s{seed}#{i}", "sentence": s, "message_id": mid, "post_id": post,
@@ -52,6 +59,12 @@ def main():
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(a.out, index=False)
     print(f"{len(replies)} replies -> {len(df)} sentences -> {a.out}")
+    for m, n in sorted(fixed.items()):
+        if n:
+            print(f"!! {m}: {n} replies were undecoded byte-level text (ĠĊ...), repaired here (src/fix_decoding.py)")
+    for m, n in sorted(broken.items()):
+        print(f"!! {m}: {n} replies have no spaces between words (not repairable): regenerate them, or --models "
+              f"without {m}")
     if len(df):
         print(df.groupby(["reply_model", "turn"]).size().unstack(fill_value=0).to_string())
 

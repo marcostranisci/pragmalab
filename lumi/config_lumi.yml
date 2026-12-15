@@ -89,11 +89,15 @@ models:
     prompt_format: transcript
     tensor_parallel_size: 2
     download_exclude: ["consolidated.safetensors"]
+    vllm_kwargs:
+      tokenizer_mode: mistral      # Mistral's own tokenizer (tekken.json): the HF one decoded to raw byte tokens
   - name: mistral_small_24b
     hf_repo_id: "mistralai/Mistral-Small-24B-Instruct-2501"
     prompt_format: chat
     tensor_parallel_size: 2
     download_exclude: ["consolidated.safetensors"]
+    vllm_kwargs:
+      tokenizer_mode: mistral      # Mistral's own tokenizer (tekken.json): the HF one decoded to raw byte tokens
 
   # --- small instruct models: the three of config.yml (the outputs2/ runs), here in bf16,
   # 1 GCD each. Names as in outputs2/, so the analysis code reads them unchanged. -----------
