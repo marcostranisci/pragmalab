@@ -17,7 +17,9 @@ Runs on your own computer, next to the downloaded results ($SPANS_OUT of LUMI) a
 A prompt is <version>/<task>/<reflector> (a GEPA setup) or `seed`; --top N adds the N best setups of
 analysis/combos.csv (test label F1 against in_agreement). In eval, every sentence gets the prompt of the fold it was
 test sentence in (fold<k>/best_instruction.txt), so no prompt has seen the sentence, as in the Qwen results; in
-annotate, the prompt of the `all` run.
+annotate, the prompt of the `all` run. In eval, <version>/<task>/<reflector>:all uses the `all` prompt on every
+sentence instead: exactly the prompt annotate uses (it saw ~450 annotated sentences while being optimised, so a few
+of the evaluation sentences may be among them).
 
 eval writes to <spans>/external/eval/:
   sample.csv                       the annotated sentences used (random, from the in_agreement sentences, fixed seed)
@@ -165,13 +167,13 @@ def top_prompts(spans: Path, n: int, version: str) -> list[str]:
 
 
 def fname(prompt: str) -> str:
-    return prompt.replace("/", "__")
+    return prompt.replace("/", "__").replace(":all", "--all")
 
 
 def qwen_reference(spans: Path, prompt: str, ids: set[str], kind: str = "best") -> dict:
     """The GEPA setup's own test predictions (its task model; kind 'best': the fold prompts, 'seed': the seed
     prompt, the same for every setup of a task model) on the given sentences."""
-    if prompt == "seed":
+    if prompt == "seed" or prompt.endswith(":all"):
         return {}
     v, task, refl = prompt.split("/")
     preds = {}
@@ -288,7 +290,8 @@ def main():
     idset = set(ids)
     sub = [it for it in items if it["id"] in idset]
     k = int(cfg["folds"])
-    instr = {(p, str(f)): prompt_text(spans, cfg, p, str(f)) for p in prompts for f in range(k)}
+    instr = {(p, str(f)): prompt_text(spans, cfg, p.removesuffix(":all"), "all" if p.endswith(":all") else str(f))
+             for p in prompts for f in range(k)}
     if not a.tables_only:
         cost_note(a.models, ext, len(sub) * len(prompts))
         if not a.yes:
