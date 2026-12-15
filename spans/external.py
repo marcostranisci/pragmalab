@@ -217,6 +217,9 @@ def pair_table(runs: dict, items: list[dict], cfg: dict) -> pd.DataFrame:
             p, r, f = prf(ov[v])
             row.update({f"overlap_precision_{v}": p, f"overlap_recall_{v}": r, f"overlap_f1_{v}": f})
         rows.append(row)
+    if not rows:  # fewer than two runs: no pairs
+        return pd.DataFrame(columns=["a", "b", "agreement_f1", "overlap_spans"]
+                            + [f"overlap_{m}_{v}" for v in vs for m in ("precision", "recall", "f1")])
     return pd.DataFrame(rows).sort_values("overlap_precision_in_agreement", ascending=False)
 
 
@@ -319,16 +322,19 @@ def main():
                           / max(1, len(recs)),
                           "cut_off": sum(r.get("finish_reason") == "length" for r in recs) / max(1, len(recs))}
     for p in prompts:
+        if p == "seed":
+            continue
+        base = p.removesuffix(":all")
+        task = base.split("/")[1]
         ref = qwen_reference(spans, p, idset)
         if ref:
-            task = p.split("/")[1]
             runs[f"{p}@{task}(LUMI)"] = ref
             meta[f"{p}@{task}(LUMI)"] = {"model": task, "prompt": p, "n": len(ref)}
-            if f"seed@{task}(LUMI)" not in runs:  # the task model with the seed prompt (what an 'all' run may keep)
-                sref = qwen_reference(spans, p, idset, "seed")
-                if len(sref) == len(idset):
-                    runs[f"seed@{task}(LUMI)"] = sref
-                    meta[f"seed@{task}(LUMI)"] = {"model": task, "prompt": "seed", "n": len(sref)}
+        if f"seed@{task}(LUMI)" not in runs:  # the task model with the seed prompt (what an 'all' run may keep)
+            sref = qwen_reference(spans, base, idset, "seed")
+            if len(sref) == len(idset):
+                runs[f"seed@{task}(LUMI)"] = sref
+                meta[f"seed@{task}(LUMI)"] = {"model": task, "prompt": "seed", "n": len(sref)}
     res = score_table(runs, sub, cfg, meta)
     res.to_csv(out / "results.csv", index=False)
     prs = pair_table(runs, sub, cfg)
