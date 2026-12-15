@@ -11,6 +11,11 @@
 # SPANS_VERSIONS=in_agreement, UNSEEN_OUTPUTS=$WORK/outputs_posts1000 UNSEEN_MODELS="qwen2_5_7b ..." (predict).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+if [[ ${1:-} == predict ]]; then  # only the task models of the given setups, one GCD each
+    shift_args=("${@:2}")
+    SPANS_MODELS=$(for c in "${shift_args[@]}"; do echo "$c" | cut -d/ -f2; done | sort -u | tr '\n' ' ')
+    export SPANS_MODELS=${SPANS_MODELS% }
+fi
 source lumi/config.sh
 STEP=${1:?usage: bash lumi/submit_spans.sh smoke|optimize|analyze|predict [combos...]}; shift
 mkdir -p logs
@@ -24,7 +29,8 @@ for m in $SPANS_MODELS; do
 done
 singularity exec "$SIF" python -c "import os, sys; sys.path.append(os.environ['PRAGMALAB_PYLIB']); import gepa, openai" \
     2> /dev/null || { echo "!! gepa missing: bash lumi/00b_pylib.sh"; exit 1; }
-RES=(--gpus-per-node=3 --cpus-per-task=21 --mem=180G)
+N=$(wc -w <<< "$SPANS_MODELS")
+RES=(--gpus-per-node=$N --cpus-per-task=$((7 * N)) --mem=$((60 * N))G)
 
 case $STEP in
     smoke)
@@ -40,8 +46,8 @@ case $STEP in
     predict)
         (( $# )) || { echo "usage: bash lumi/submit_spans.sh predict <version>/<task>/<reflector> ..."; exit 1; }
         id=$(sbatch --parsable --job-name=spans-predict --time="${TIME:-24:00:00}" "${RES[@]}" \
-             --export=ALL,STEP=predict,SPANS_COMBOS="$*" lumi/05_spans.slurm)
-        echo "prediction $id -> logs/spans-predict-$id.out" ;;
+             --export=ALL,STEP=predict,SPANS_COMBOS="$*",SPANS_MODELS="$SPANS_MODELS" lumi/05_spans.slurm)
+        echo "prediction $id ($SPANS_MODELS on $N GCD) -> logs/spans-predict-$id.out" ;;
     *) echo "unknown step '$STEP' (smoke | optimize | analyze | predict)"; exit 1 ;;
 esac
 echo "Watch with: squeue --me"

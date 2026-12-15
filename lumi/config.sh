@@ -25,7 +25,7 @@ export HF_HOME=$WORK/hf_home                         # HF token and cache, off $
 # the code adds this folder to its path itself (the image sets its own PYTHONPATH).
 export PRAGMALAB_PYLIB=/project/$PROJECT/$USER/containers/pylib
 export SPANS_OUT=${SPANS_OUT:-$WORK/spans}           # -> <version>/<task>__<reflector>/fold<k>|all/, analysis/, unseen/
-export SPANS_MODELS="qwen2_5_7b llama3_8b ministral"  # the models of spans/config.yml, one GCD each
+export SPANS_MODELS=${SPANS_MODELS:-"qwen2_5_7b llama3_8b ministral"}  # models of spans/config.yml, one GCD each
 
 export CPUS_PER_GPU=7 MEM_PER_GPU=60                 # one small-g billing slice per GCD
 
