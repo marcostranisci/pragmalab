@@ -60,8 +60,8 @@ external:
       extra: {reasoning: {enabled: false}}  # answer directly, no thinking mode
     claude_haiku:             # the cheapest Anthropic model
       id: anthropic/claude-haiku-4.5        # check for the current Haiku on openrouter.ai/anthropic
-    openai_mini:              # a low-cost OpenAI model
-      id: openai/gpt-5-mini                 # check for the current mini model on openrouter.ai/openai
+    openai_nano:              # the cheapest OpenAI model
+      id: openai/gpt-5-nano                 # check on openrouter.ai/openai
       temperature: null       # reasoning models do not accept a temperature
       max_tokens: 2000        # the reasoning tokens count against it
       extra: {reasoning: {effort: low}}
