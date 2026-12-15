@@ -25,6 +25,9 @@ eval writes to <spans>/external/eval/:
   results.csv                      per run (each external model x prompt, and the Qwen setups on the same sentences):
                                    P/R/F1 against each version, format failures, refusals
   pairs.csv                        per pair of runs: agreement F1, overlap spans, overlap P/R against each version
+  selection.csv                    the selection rule (most precise pair overlap with recall >= --min_recall)
+                                   applied on half A of the sentences (split by post), scores of the chosen pairs on
+                                   half B: the unbiased estimate to report
   run_info.json                    model ids, privacy settings, providers that actually answered, dates
 annotate writes <spans>/unseen/<prompt with __>@<model>.jsonl.
 
@@ -78,7 +81,9 @@ class External:
             self.provider["only"] = self.only
         if m.get("ignore"):
             self.provider["ignore"] = list(m["ignore"])
-        self.max_tokens = int(ext.get("max_tokens", 400))
+        self.max_tokens = int(m.get("max_tokens", ext.get("max_tokens", 400)))
+        self.temperature = m.get("temperature", 0.0)  # null: not sent (models that do not accept it)
+        self.extra = dict(m.get("extra") or {})        # other request fields, e.g. reasoning: {effort: low}
         self.workers = int(ext.get("workers", 8))
         self.client = OpenAI(base_url=ext.get("base_url", "https://openrouter.ai/api/v1"), api_key=key,
                              timeout=float(ext.get("timeout", 120)), max_retries=2)
@@ -89,9 +94,10 @@ class External:
         import openai
         for attempt in range(8):
             try:
+                kw = {} if self.temperature is None else {"temperature": float(self.temperature)}
                 r = self.client.chat.completions.create(
-                    model=self.id, messages=[{"role": "user", "content": prompt}], temperature=0.0,
-                    max_tokens=self.max_tokens, extra_body={"provider": self.provider})
+                    model=self.id, messages=[{"role": "user", "content": prompt}], max_tokens=self.max_tokens,
+                    extra_body={"provider": self.provider, **self.extra}, **kw)
                 prov = getattr(r, "provider", None) or (r.model_extra or {}).get("provider")
                 if prov and self.only and norm(prov) not in {norm(x) for x in self.only}:
                     raise SystemExit(f"!! {self.name}: answer from provider {prov!r}, not in only={self.only}: "
@@ -226,6 +232,9 @@ def main():
     ap.add_argument("--top", type=int, default=0, help="add the N best setups of analysis/combos.csv")
     ap.add_argument("--n", type=int, default=2000, help="eval: annotated sentences")
     ap.add_argument("--sentences", help="annotate: CSV with id, sentence")
+    ap.add_argument("--min_recall", type=float, default=0.6,
+                    help="eval: selection rule: the most precise pair overlap with at least this recall")
+    ap.add_argument("--select_on", default="in_agreement", help="eval: the version the selection rule uses")
     ap.add_argument("--config")
     ap.add_argument("--yes", action="store_true", help="do not wait 10 s after the cost note")
     a = ap.parse_intermixed_args()
@@ -320,7 +329,43 @@ def main():
     print(f"\n{out / 'pairs.csv'}: the 15 most precise overlaps (overlap recall >= 0.5):")
     pc = ["a", "b", "agreement_f1", "overlap_spans", "overlap_precision_in_agreement", "overlap_recall_in_agreement"]
     print(prs[prs.overlap_recall_in_agreement >= 0.5][pc].head(15).round(3).to_string(index=False))
+    select(runs, sub, cfg, a.select_on, a.min_recall, out)
     print(f"\nproviders that answered: { {m.name: m.seen for m in models.values()} }")
+
+
+def half(post_id: str) -> str:
+    import hashlib
+    return "A" if int(hashlib.md5(str(post_id).encode()).hexdigest(), 16) % 2 == 0 else "B"
+
+
+def select(runs: dict, items: list[dict], cfg: dict, v: str, min_recall: float, out: Path) -> None:
+    """The selection rule, fixed in advance, applied on half A of the sentences (split by post) and reported on
+    half B, so the reported scores are not inflated by choosing among many candidates."""
+    a = [it for it in items if half(it["post_id"]) == "A"]
+    b = [it for it in items if half(it["post_id"]) == "B"]
+    print(f"\n== selection on half A ({len(a)} sentences), report on half B ({len(b)}), against {v}")
+    sa, sb = score_table(runs, a, cfg, {}), score_table(runs, b, cfg, {}).set_index("run")
+    best = sa.iloc[0]["run"]
+    print(f"single run with the best label F1 on A: {best}: A {sa.iloc[0][f'{v}_label_f1']:.3f}, "
+          f"B {sb.loc[best, f'{v}_label_f1']:.3f} (P {sb.loc[best, f'{v}_label_p']:.3f}, "
+          f"R {sb.loc[best, f'{v}_label_r']:.3f})")
+    pa = pair_table(runs, a, cfg)
+    pb = pair_table(runs, b, cfg).set_index(["a", "b"])
+    ok = pa[pa[f"overlap_recall_{v}"] >= min_recall].sort_values(f"overlap_precision_{v}", ascending=False)
+    rows = []
+    for r in ok.head(10).itertuples():
+        rb = pb.loc[(r.a, r.b)]
+        rows.append({"a": r.a, "b": r.b, "A_precision": getattr(r, f"overlap_precision_{v}"),
+                     "A_recall": getattr(r, f"overlap_recall_{v}"), "B_precision": rb[f"overlap_precision_{v}"],
+                     "B_recall": rb[f"overlap_recall_{v}"], "B_f1": rb[f"overlap_f1_{v}"]})
+    sel = pd.DataFrame(rows)
+    sel.to_csv(out / "selection.csv", index=False)
+    if sel.empty:
+        print(f"no pair with overlap recall >= {min_recall} on A")
+        return
+    print(f"pairs with overlap recall >= {min_recall} on A, by precision on A; the first is the selected pair, "
+          f"report its B columns ({out / 'selection.csv'}):")
+    print(sel.round(3).to_string(index=False))
 
 
 if __name__ == "__main__":
