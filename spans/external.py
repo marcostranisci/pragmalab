@@ -1,5 +1,5 @@
 """Hedges and boosts with external models through OpenRouter (e.g. Gemma, DeepSeek), with exactly the prompts,
-answer format, parser and scores of the GEPA pipeline, under the privacy settings of spans/config.yml (external:).
+answer format, parser and scores of the GEPA pipeline, with the provider settings of spans/config.yml (external:).
 
 Runs on your own computer, next to the downloaded results ($SPANS_OUT of LUMI) and this repository:
 
@@ -28,10 +28,10 @@ eval writes to <spans>/external/eval/:
   run_info.json                    model ids, privacy settings, providers that actually answered, dates
 annotate writes <spans>/unseen/<prompt with __>@<model>.jsonl.
 
-Privacy (GDPR): only the sentence and the instruction are sent (no ids, no post, no metadata). Every request carries
-OpenRouter's provider routing from the config: no providers that store prompts or train on them, zero data
-retention endpoints only, no fallback to providers outside the `only` list you set per model. The script refuses to
-run while a model's `only` list is empty, and stops if an answer comes from a provider outside that list.
+Only the sentence and the instruction are sent (no ids, no post, no metadata). Every request carries OpenRouter's
+provider routing from the config (by default: no providers that store prompts or train on them); a model's optional
+`only` list pins its providers, and the script then stops if another one answers. The providers that answered are
+saved in run_info.json.
 """
 from __future__ import annotations
 
@@ -70,10 +70,9 @@ class External:
             raise SystemExit(f"!! set {ext.get('api_key_env', 'OPENROUTER_API_KEY')} (your OpenRouter key)")
         self.name, self.id = name, m["id"]
         self.only = list(m.get("only") or [])
-        if not self.only:
-            raise SystemExit(f"!! {name}: set external.models.{name}.only in spans/config.yml to the providers you "
-                             "checked (EU data centres, no retention): the script does not choose them for you")
-        self.provider = {**ext.get("provider", {}), "only": self.only}
+        self.provider = dict(ext.get("provider", {}))
+        if self.only:
+            self.provider["only"] = self.only
         if m.get("ignore"):
             self.provider["ignore"] = list(m["ignore"])
         self.max_tokens = int(ext.get("max_tokens", 400))
@@ -91,7 +90,7 @@ class External:
                     model=self.id, messages=[{"role": "user", "content": prompt}], temperature=0.0,
                     max_tokens=self.max_tokens, extra_body={"provider": self.provider})
                 prov = getattr(r, "provider", None) or (r.model_extra or {}).get("provider")
-                if prov and norm(prov) not in {norm(x) for x in self.only}:
+                if prov and self.only and norm(prov) not in {norm(x) for x in self.only}:
                     raise SystemExit(f"!! {self.name}: answer from provider {prov!r}, not in only={self.only}: "
                                      "stopped (check the provider settings)")
                 with self.lock:

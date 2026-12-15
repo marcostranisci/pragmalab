@@ -43,20 +43,16 @@ gepa:
 
 # External models on OpenRouter (spans/external.py), run from your own computer; key in $OPENROUTER_API_KEY.
 external:
-  base_url: https://openrouter.ai/api/v1   # an EU endpoint, if your institution's OpenRouter plan offers one
+  base_url: https://openrouter.ai/api/v1
   api_key_env: OPENROUTER_API_KEY
   max_tokens: 400             # as the task models on LUMI
   workers: 8                  # parallel requests per model
   provider:                   # OpenRouter provider routing, sent with every request
     data_collection: deny     # no providers that store prompts or train on them
-    zdr: true                 # zero-data-retention endpoints only
-    allow_fallbacks: false    # never move to a provider outside `only`
     require_parameters: true  # only providers that honour temperature 0 and max_tokens
   models:                     # name -> OpenRouter model id (check it on openrouter.ai/models)
     gemma3_27b:
       id: google/gemma-3-27b-it
-      only: []                # REQUIRED: the providers you allow, e.g. ones with EU data centres and no retention
     deepseek_v3:
       id: deepseek/deepseek-chat-v3-0324
-      only: []
-      ignore: [deepseek]      # DeepSeek's own API (servers in China): never
+      # optional, per model: only: [provider, ...] to pin providers; ignore: [provider, ...] to exclude some

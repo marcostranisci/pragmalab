@@ -109,7 +109,6 @@ are pasted into `spans/seed_instruction.txt`.
 parser and scores, from your own computer (`pip install openai pandas pyyaml`; key in `$OPENROUTER_API_KEY`).
 `eval` scores the models on annotated sentences, each with the prompt of the fold where it was a test sentence, next to
 the Qwen setups on the same sentences; `annotate` labels unseen sentences with the `all` prompts; `predict.py overlap`
-then combines any two runs (`<prompt>@<model>` for external ones). Privacy: only instruction + sentence are sent;
-OpenRouter's provider routing (`external:` in `spans/config.yml`) excludes providers that store or train on prompts,
-asks for zero data retention and no fallbacks, and the script runs only with the providers you list per model
-(`only:`), stopping if another one answers. Details: the docstring of `spans/external.py`.
+then combines any two runs (`<prompt>@<model>` for external ones). Only instruction + sentence are sent; OpenRouter's
+provider routing (`external:` in `spans/config.yml`) excludes providers that store or train on prompts, and an
+optional `only:` per model pins its providers. Details: the docstring of `spans/external.py`.
