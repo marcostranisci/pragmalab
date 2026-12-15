@@ -241,6 +241,9 @@ def main():
     ap.add_argument("--min_recall", type=float, default=0.6,
                     help="eval: selection rule: the most precise pair overlap with at least this recall")
     ap.add_argument("--select_on", default="in_agreement", help="eval: the version the selection rule uses")
+    ap.add_argument("--candidates", nargs="*", default=[],
+                    help="eval: restrict the selection to runs whose name contains one of these strings (e.g. "
+                         "':all@' 'seed@' for the prompts as they are deployed)")
     ap.add_argument("--config")
     ap.add_argument("--tables_only", action="store_true",
                     help="eval: no requests, only the tables from the answers already saved (incomplete runs left out)")
@@ -354,7 +357,12 @@ def main():
     print(f"\n{out / 'pairs.csv'}: the 15 most precise overlaps (overlap recall >= 0.5):")
     pc = ["a", "b", "agreement_f1", "overlap_spans", "overlap_precision_in_agreement", "overlap_recall_in_agreement"]
     print(prs[prs.overlap_recall_in_agreement >= 0.5][pc].head(15).round(3).to_string(index=False))
-    select(runs, sub, cfg, a.select_on, a.min_recall, out)
+    if a.candidates:
+        cand = {k: v for k, v in runs.items() if any(c in k for c in a.candidates)}
+        print(f"\n== selection among {len(cand)} runs matching {a.candidates}: {sorted(cand)}")
+        select(cand, sub, cfg, a.select_on, a.min_recall, out)
+    else:
+        select(runs, sub, cfg, a.select_on, a.min_recall, out)
     print(f"\nproviders that answered: { {m.name: m.seen for m in models.values()} }")
 
 
