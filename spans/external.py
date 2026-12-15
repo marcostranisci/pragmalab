@@ -65,9 +65,12 @@ class External:
     def __init__(self, name: str, ext: dict):
         from openai import OpenAI
         m = ext["models"][name]
-        key = os.environ.get(ext.get("api_key_env", "OPENROUTER_API_KEY"))
+        key = os.environ.get(ext.get("api_key_env", "OPENROUTER_API_KEY"), "").strip().strip("'\"")
         if not key:
             raise SystemExit(f"!! set {ext.get('api_key_env', 'OPENROUTER_API_KEY')} (your OpenRouter key)")
+        if not key.startswith("sk-or-"):
+            print(f"!! the key in ${ext.get('api_key_env', 'OPENROUTER_API_KEY')} does not look like an OpenRouter key "
+                  f"(sk-or-...): it starts with {key[:5]!r}", flush=True)
         self.name, self.id = name, m["id"]
         self.only = list(m.get("only") or [])
         self.provider = dict(ext.get("provider", {}))
