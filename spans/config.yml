@@ -57,6 +57,8 @@ external:
       id: deepseek/deepseek-chat-v3-0324
     claude_sonnet:            # mid tier Anthropic
       id: anthropic/claude-sonnet-4.5       # check for the current Sonnet on openrouter.ai/anthropic
+    claude_opus:              # top tier Anthropic: a ceiling, on fewer prompts (cost)
+      id: anthropic/claude-opus-4.5         # check for the current Opus on openrouter.ai/anthropic
     openai_mini:              # mid tier OpenAI
       id: openai/gpt-5-mini                 # check for the current mini model on openrouter.ai/openai
       temperature: null       # reasoning models do not accept a temperature
