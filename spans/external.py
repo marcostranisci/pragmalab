@@ -28,13 +28,13 @@ eval writes to <spans>/external/eval/:
   selection.csv                    the selection rule (most precise pair overlap with recall >= --min_recall)
                                    applied on half A of the sentences (split by post), scores of the chosen pairs on
                                    half B: the unbiased estimate to report
-  run_info.json                    model ids, privacy settings, providers that actually answered, dates
+  run_info_<models>.json           model ids, provider settings, providers that actually answered, dates
 annotate writes <spans>/unseen/<prompt with __>@<model>.jsonl.
 
 Only the sentence and the instruction are sent (no ids, no post, no metadata). Every request carries OpenRouter's
 provider routing from the config (by default: no providers that store prompts or train on them); a model's optional
 `only` list pins its providers, and the script then stops if another one answers. The providers that answered are
-saved in run_info.json.
+saved in run_info_<models>.json.
 """
 from __future__ import annotations
 
@@ -236,6 +236,8 @@ def main():
                     help="eval: selection rule: the most precise pair overlap with at least this recall")
     ap.add_argument("--select_on", default="in_agreement", help="eval: the version the selection rule uses")
     ap.add_argument("--config")
+    ap.add_argument("--tables_only", action="store_true",
+                    help="eval: no requests, only the tables from the answers already saved (incomplete runs left out)")
     ap.add_argument("--yes", action="store_true", help="do not wait 10 s after the cost note")
     a = ap.parse_intermixed_args()
     cfg = load_config(a.config)
@@ -244,7 +246,9 @@ def main():
     prompts = list(dict.fromkeys(a.prompts + (top_prompts(spans, a.top, "in_agreement") if a.top else [])))
     if not prompts:
         raise SystemExit("give --prompts and/or --top")
-    models = {m: External(m, ext) for m in a.models}
+    if a.tables_only and a.command != "eval":
+        raise SystemExit("--tables_only is for eval")
+    models = {} if a.tables_only else {m: External(m, ext) for m in a.models}
     labels = cfg["labels"]
     started = dt.datetime.now().isoformat(timespec="seconds")
 
@@ -284,9 +288,10 @@ def main():
     sub = [it for it in items if it["id"] in idset]
     k = int(cfg["folds"])
     instr = {(p, str(f)): prompt_text(spans, cfg, p, str(f)) for p in prompts for f in range(k)}
-    cost_note(a.models, ext, len(sub) * len(prompts))
-    if not a.yes:
-        time.sleep(10)
+    if not a.tables_only:
+        cost_note(a.models, ext, len(sub) * len(prompts))
+        if not a.yes:
+            time.sleep(10)
     for m in models.values():
         for p in prompts:
             jobs = [{"id": it["id"], "sentence": it["sentence"], "fold": fold_of[it["post_id"]],
@@ -296,8 +301,12 @@ def main():
     runs, meta = {}, {}
     for m in a.models:
         for p in prompts:
-            recs = [json.loads(line) for line in open(out / m / f"{fname(p)}.jsonl")]
+            f = out / m / f"{fname(p)}.jsonl"
+            recs = [json.loads(line) for line in open(f)] if f.exists() else []
             recs = [r for r in recs if r["id"] in idset]
+            if len(recs) < len(idset):
+                print(f"   ({m} / {p}: {len(recs)}/{len(idset)} answers, left out of the tables)")
+                continue
             name = f"{p}@{m}"
             runs[name] = {r["id"]: r["spans"] for r in recs}
             meta[name] = {"model": m, "prompt": p, "n": len(recs),
@@ -319,7 +328,8 @@ def main():
             "n_sentences": len(sub), "prompts": prompts,
             "models": {m.name: {"id": m.id, "provider_routing": m.provider, "providers_seen": m.seen}
                        for m in models.values()}}
-    (out / "run_info.json").write_text(json.dumps(info, indent=1))
+    if models:
+        (out / f"run_info_{'_'.join(sorted(models))}.json").write_text(json.dumps(info, indent=1))
 
     pd.set_option("display.width", 250)
     cols = ["run", "n", "in_agreement_label_p", "in_agreement_label_r", "in_agreement_label_f1", "resolved_label_f1",

@@ -55,6 +55,8 @@ external:
       id: google/gemma-3-27b-it
     deepseek_v3:
       id: deepseek/deepseek-chat-v3-0324
+    claude_haiku:             # small tier Anthropic
+      id: anthropic/claude-haiku-4.5        # check for the current Haiku on openrouter.ai/anthropic
     claude_sonnet:            # mid tier Anthropic
       id: anthropic/claude-sonnet-4.5       # check for the current Sonnet on openrouter.ai/anthropic
     claude_opus:              # top tier Anthropic: a ceiling, on fewer prompts (cost)
