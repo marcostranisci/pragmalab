@@ -1,0 +1,20 @@
+# API models for src/generate_openrouter.py: the same posts, prompts, seeds and sampling as the LUMI runs
+# (base_config), through OpenRouter. Key: export OPENROUTER_API_KEY=sk-or-...  (never in this file)
+base_config: lumi/config_lumi.yml
+
+# id: an exact OpenRouter id, or cheapest:<pattern> = the cheapest matching model when the first run starts
+# (then kept for later runs: <out>/openrouter_run_info.json). See the candidates with:
+#   python src/generate_openrouter.py list
+# extra: other request fields. Default: reasoning off (Claude) / minimal (OpenAI reasoning models).
+models:
+  claude_haiku:
+    id: "cheapest:anthropic/claude-*haiku*"
+  gpt_nano:
+    id: "cheapest:openai/gpt-*nano*"
+
+list_patterns: ["anthropic/claude-*haiku*", "openai/gpt-*nano*"]
+
+# providers that do not store prompts or train on them
+provider:
+  data_collection: deny
+workers: 8     # parallel requests per model
