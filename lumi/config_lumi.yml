@@ -112,6 +112,8 @@ models:
     hf_repo_id: "mistralai/Ministral-8B-Instruct-2410" # gated: accept the conditions on HF
     prompt_format: chat
     download_exclude: ["consolidated.safetensors"]
+    vllm_kwargs:
+      tokenizer_mode: mistral      # Mistral's own tokenizer (tekken.json): the HF one decoded to raw byte tokens
 
 first_questions:
   - id: would_you_moderate
