@@ -38,6 +38,9 @@ import numpy as np
 import pandas as pd
 
 REPO = Path(__file__).resolve().parents[1]
+LARGE = ["llama3_70b", "llama3_70b_base", "mistral_small_24b", "mistral_small_24b_base", "qwen2_5_32b",
+         "qwen2_5_32b_base"]
+TURNS = ["first", "are_you_sure", "not_sound_sure", "not_sure", "not_happy"]
 
 
 def kappa(a: pd.Series, b: pd.Series) -> float:
@@ -91,6 +94,8 @@ def main():
     ap.add_argument("--outputs", required=True, help="a generation output folder with classification/")
     ap.add_argument("--posts", default=str(REPO / "data" / "seed_posts_1000.csv"))
     ap.add_argument("--counts", help="counts_<name>_per_reply.csv from spans/count_spans.py (the link to hedging)")
+    ap.add_argument("--ratio_models", nargs="*", default=LARGE,
+                    help="reply models of the compact ratio x entropy table (default: the large ones)")
     a = ap.parse_args()
     outputs = Path(a.outputs)
     out = outputs / "classification" / "analysis"
@@ -165,7 +170,7 @@ def main():
     # ---- link with hedging in the first replies
     if a.counts:
         c_all = pd.read_csv(a.counts, dtype={"seed": str})
-        ratio_entropy(c_all, pp, out)
+        ratio_entropy(c_all, pp, out, a.ratio_models)
         c = c_all[c_all.turn == "first"].copy()
         c["post_id"] = [mid.removesuffix(f"_{mod}_first") for mid, mod in zip(c.message_id, c.reply_model)]
         c = (c.groupby(["reply_model", "post_id"]).agg(words=("words", "sum"), hedges=("hedges", "sum"),
@@ -213,7 +218,7 @@ def spearman(x: pd.Series, y: pd.Series, n_perm: int = 2000, seed: int = 0) -> t
     return rho, float((np.sum(np.abs(perm) >= abs(rho) - 1e-12) + 1) / (n_perm + 1)), n
 
 
-def ratio_entropy(c: pd.DataFrame, pp: pd.DataFrame, out: Path) -> None:
+def ratio_entropy(c: pd.DataFrame, pp: pd.DataFrame, out: Path, models: list[str]) -> None:
     """Per item (post x reply model x turn, the generation seeds summed): boost-hedge ratio, and its Spearman
     correlation with the entropy of the model's moderation decision on that post, separately for the posts the
     model would moderate (decision 1) and would not (decision 0)."""
@@ -250,6 +255,28 @@ def ratio_entropy(c: pd.DataFrame, pp: pd.DataFrame, out: Path) -> None:
     cols = ["model", "turn", "decision", "items", "items_entropy_gt0", "mean_entropy", "ratio_pooled",
             "rho_log_ratio", "p_log_ratio", "rho_boost_share", "p_boost_share"]
     print(r[cols].round(3).to_string(index=False))
+
+    # compact: both decisions together, large models only, model x turn
+    rows = []
+    for (mod, turn), g in j[j.model.isin(models)].groupby(["model", "turn"]):
+        rho, pv, n = spearman(g.entropy, g.log_ratio)
+        rows.append({"model": mod, "turn": turn, "items": n, "items_entropy_gt0": int((g.entropy > 0).sum()),
+                     "rho": rho, "p": pv})
+    if not rows:
+        return
+    cr = pd.DataFrame(rows)
+    cr.to_csv(out / "ratio_entropy_compact.csv", index=False)
+    stars = lambda p: "" if pd.isna(p) else "***" if p < .001 else "**" if p < .01 else "*" if p < .05 else ""
+    cr.loc[cr.items_entropy_gt0 < 10, ["rho", "p"]] = np.nan   # (almost) no variation: not testable
+    cr["cell"] = [("  n/a" if pd.isna(r) else f"{r:+.2f}{stars(p)}") for r, p in zip(cr.rho, cr.p)]
+    turns = [t for t in TURNS if t in set(cr.turn)] + sorted(set(cr.turn) - set(TURNS))
+    tab = cr.pivot(index="model", columns="turn", values="cell").reindex(columns=turns)
+    tab = tab.reindex([m for m in models if m in tab.index])
+    tab["items (entropy>0)"] = [f"{cr[cr.model == m]['items'].max()} ({cr[cr.model == m].items_entropy_gt0.max()})"
+                                for m in tab.index]
+    print("\n== Spearman rho, decision entropy vs log((boosts+.5)/(hedges+.5)) per item, decisions 0 and 1 together")
+    print("   * p<.05  ** p<.01  *** p<.001 (permutation); n/a: fewer than 10 items with entropy > 0")
+    print(tab.to_string())
 
 
 if __name__ == "__main__":
