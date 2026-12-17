@@ -1,0 +1,52 @@
+% Tables for the hedge/boost span extraction (needs \usepackage{booktabs}).
+% Numbers from analysis/report.md (GEPA, LUMI) and external/eval/results.csv, pairs.csv, selection.csv.
+% Cells marked \tbd: fill from those files (not reported in the discussion).
+\providecommand{\tbd}{\textcolor{red}{??}}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Task model & Seed prompt & Best optimised prompt & Gain \\
+\midrule
+Qwen2.5 7B Instruct    & 0.777 & 0.779 & +0.002 \\
+Llama 3.1 8B Instruct  & 0.582 & 0.676 & +0.094 \\
+Ministral 8B Instruct  & 0.322 & 0.437 & +0.115 \\
+\bottomrule
+\end{tabular}
+\caption{GEPA prompt optimisation: macro F1 (hedge, boost) on the held-out folds of the \emph{in agreement}
+version of the gold corpus (mean over 3 folds), with the seed instruction and with the best optimised prompt
+over corpus versions and reflection models.}
+\label{tab:gepa}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{llccc}
+\toprule
+ & Setup & P & R & F1 \\
+\midrule
+\multicolumn{5}{l}{\emph{Single models}} \\
+ & GLM-4.5-Air, seed prompt                        & 0.747 & 0.895 & 0.815 \\
+ & GLM-4.5-Air, optimised prompt$^\dagger$          & \tbd  & \tbd  & 0.837 \\
+ & DeepSeek V3, best prompt                        & \tbd  & \tbd  & 0.822 \\
+ & Gemma 3 27B, best prompt                        & \tbd  & \tbd  & 0.792 \\
+ & Qwen2.5 7B, seed prompt                         & 0.800 & 0.773 & 0.786 \\
+\midrule
+\multicolumn{5}{l}{\emph{Pairs (span predicted by both, same label)}} \\
+ & Selected by the rule$^\ddagger$ (half B)          & 0.887 & 0.706 & 0.786 \\
+ & GLM + Qwen, seed prompts (all sentences)        & \textbf{0.857} & \textbf{0.760} & \textbf{0.806} \\
+ & GLM + Qwen, seed prompts (half B)               & \tbd  & \tbd  & \tbd \\
+\bottomrule
+\end{tabular}
+\caption{Span extraction on 2,000 sentences of the \emph{in agreement} gold corpus (macro over hedge and boost;
+a predicted span is correct when it overlaps a gold span of the same label). The silver labels of the unseen
+replies are the spans predicted by both GLM-4.5-Air and Qwen2.5 7B with the seed prompt (bold).
+$^\dagger$Optimised on Qwen (\emph{in agreement}), per-fold prompts: not applicable to unseen sentences.
+$^\ddagger$Rule fixed in advance: on half A of the sentences (split by post), the pair with the highest
+precision among pairs with recall $\geq 0.6$; scored on half B (GLM with the prompt optimised on the
+\emph{disaggregated} version + Qwen with the \emph{resolved} prompt).}
+\label{tab:silver}
+\end{table}
