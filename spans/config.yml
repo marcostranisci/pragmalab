@@ -55,6 +55,8 @@ external:
       id: google/gemma-3-27b-it
     deepseek_v3:
       id: deepseek/deepseek-chat-v3-0324
+    qwen2_5_7b:               # the GEPA task model, here through OpenRouter instead of LUMI
+      id: qwen/qwen-2.5-7b-instruct         # check on openrouter.ai/qwen
     glm:                      # Zhipu AI, open weights (MIT)
       id: z-ai/glm-4.5-air                  # check on openrouter.ai/z-ai
       extra: {reasoning: {enabled: false}}  # answer directly, no thinking mode

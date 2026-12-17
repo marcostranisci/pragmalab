@@ -257,6 +257,8 @@ def main():
     ap.add_argument("--deployed", action="store_true",
                     help="eval: every optimised prompt as it is used on unseen sentences (its 'all' prompt, :all), "
                          "and the selection only among those runs and the seed runs")
+    ap.add_argument("--no_lumi", action="store_true",
+                    help="eval: leave out the LUMI predictions (...(LUMI) runs): only the OpenRouter runs")
     ap.add_argument("--config")
     ap.add_argument("--tables_only", action="store_true",
                     help="eval: no requests, only the tables from the answers already saved (incomplete runs left out)")
@@ -342,7 +344,7 @@ def main():
                           "refused": sum(r.get("finish_reason") in ("refused", "content_filter") for r in recs)
                           / max(1, len(recs)),
                           "cut_off": sum(r.get("finish_reason") == "length" for r in recs) / max(1, len(recs))}
-    for p in prompts:
+    for p in ([] if a.no_lumi else prompts):
         if p == "seed":
             continue
         base = p.removesuffix(":all")
