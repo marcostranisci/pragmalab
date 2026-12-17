@@ -6,12 +6,25 @@
 #   bash lumi/submit_spans.sh optimize              the whole grid (108 GEPA runs), resumable, into $SPANS_OUT
 #   bash lumi/submit_spans.sh analyze               combos.csv and pairs.csv (login node, CPU, in the container)
 #   bash lumi/submit_spans.sh predict <combo> ...   predictions on unseen sentences (+ overlap of two combos)
+#   bash lumi/submit_spans.sh predict_eval [<combo> ...]   the combos' 'all' prompts on the 2,000 evaluation
+#                                                   sentences of spans/external.py ($SPANS_OUT/external/eval/sample.csv,
+#                                                   copy it from your computer), into $SPANS_OUT/external/eval/lumi;
+#                                                   default combos: the Qwen setups among the 10 best of combos.csv
 # A combo is <version>/<task>/<reflector>, e.g. in_agreement/qwen2_5_7b/llama3_8b (<version>/<task>/seed = the seed
 # instruction). Optional: TIME=12:00:00, SPANS_PARALLEL=18, SPANS_BUDGET=..., SPANS_FOLDS="0 1",
 # SPANS_VERSIONS=in_agreement, UNSEEN_OUTPUTS=$WORK/outputs_posts1000 UNSEEN_MODELS="qwen2_5_7b ..." (predict).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [[ ${1:-} == predict ]]; then  # only the task models of the given setups, one GCD each
+if [[ ${1:-} == predict_eval && $# -eq 1 ]]; then  # default: the Qwen setups among the 10 best
+    source lumi/config.sh
+    set -- predict_eval $(singularity exec "$SIF" python -c "
+import pandas as pd
+c = pd.read_csv('$SPANS_OUT/analysis/combos.csv')
+c = c[c.prompt == 'best'].sort_values('in_agreement_label_f1', ascending=False).head(10)
+print(' '.join(f'{r.version}/{r.task}/{r.reflector}' for r in c.itertuples() if r.task == 'qwen2_5_7b'))")
+    echo "combos: ${*:2}"
+fi
+if [[ ${1:-} == predict || ${1:-} == predict_eval ]]; then  # only the task models of the given setups, one GCD each
     shift_args=("${@:2}")
     SPANS_MODELS=$(for c in "${shift_args[@]}"; do echo "$c" | cut -d/ -f2; done | sort -u | tr '\n' ' ')
     export SPANS_MODELS=${SPANS_MODELS% }
@@ -48,6 +61,14 @@ case $STEP in
         id=$(sbatch --parsable --job-name=spans-predict --time="${TIME:-24:00:00}" "${RES[@]}" \
              --export=ALL,STEP=predict,SPANS_COMBOS="$*",SPANS_MODELS="$SPANS_MODELS" lumi/05_spans.slurm)
         echo "prediction $id ($SPANS_MODELS on $N GCD) -> logs/spans-predict-$id.out" ;;
-    *) echo "unknown step '$STEP' (smoke | optimize | analyze | predict)"; exit 1 ;;
+    predict_eval)
+        (( $# )) || { echo "no combos"; exit 1; }
+        [[ -f $SPANS_OUT/external/eval/sample.csv ]] || {
+            echo "!! copy the evaluation sentences first: scp <mac>/spans/external/eval/sample.csv to $SPANS_OUT/external/eval/"; exit 1; }
+        id=$(sbatch --parsable --job-name=spans-predict-eval --time="${TIME:-04:00:00}" "${RES[@]}" \
+             --export=ALL,STEP=predict,SPANS_COMBOS="$*",SPANS_MODELS="$SPANS_MODELS",SPANS_SENTENCES="$SPANS_OUT/external/eval/sample.csv",SPANS_DEST="$SPANS_OUT/external/eval/lumi" \
+             lumi/05_spans.slurm)
+        echo "evaluation predictions $id ($SPANS_MODELS on $N GCD) -> logs/spans-predict-eval-$id.out" ;;
+    *) echo "unknown step '$STEP' (smoke | optimize | analyze | predict | predict_eval)"; exit 1 ;;
 esac
 echo "Watch with: squeue --me"

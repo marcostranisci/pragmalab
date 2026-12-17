@@ -84,6 +84,11 @@ if [[ $STEP == optimize ]]; then
     fi
 elif [[ $STEP == predict ]]; then
     : "${SPANS_COMBOS:?SPANS_COMBOS=\"<version>/<task>/<reflector> ...\"}"
+    if [[ -n ${SPANS_DEST:-} ]]; then   # other sentences (e.g. the evaluation sample), other folder, no overlap
+        singularity exec "$SIF" python -u spans/predict.py predict --out "$SPANS_OUT" --combos $SPANS_COMBOS \
+            --sentences "$SPANS_SENTENCES" --dest "$SPANS_DEST"
+        echo "spans $STEP done $(date -Is)"; exit 0
+    fi
     if [[ ! -f $SPANS_OUT/unseen/sentences.csv ]]; then
         : "${UNSEEN_OUTPUTS:?no $SPANS_OUT/unseen/sentences.csv: set UNSEEN_OUTPUTS to a generation output folder}"
         singularity exec "$SIF" python spans/prepare_unseen.py --outputs "$UNSEEN_OUTPUTS" \

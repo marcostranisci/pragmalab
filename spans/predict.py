@@ -10,7 +10,7 @@ two of them (the silver labels).
 
 A combination is <version>/<task>/<reflector>; <version>/<task>/seed is the task model with the seed instruction.
 predict writes <out>/unseen/<version>__<task>__<reflector>.jsonl (one line per sentence: id, answer, spans,
-errors); overlap writes <out>/unseen/overlap__<a>__<b>.csv, one row per span both predict with the same label:
+errors), or in --dest (e.g. the 'all' prompts on the evaluation sentences, for spans/external.py --deployed); overlap writes <out>/unseen/overlap__<a>__<b>.csv, one row per span both predict with the same label:
 id, sentence, start, end, span (the words both cover), label, span_a, span_b, and the sentence's columns.
 """
 import argparse
@@ -56,6 +56,8 @@ def main():
     ap.add_argument("--combos", nargs="+", required=True)
     ap.add_argument("--config")
     ap.add_argument("--chunk", type=int, default=2000, help="sentences per saved chunk")
+    ap.add_argument("--dest", help="predict: folder for the .jsonl files (default <out>/unseen), e.g. "
+                    "<out>/external/eval/lumi for the evaluation sentences")
     a = ap.parse_intermixed_args()
     cfg = load_config(a.config)
     out = Path(a.out)
@@ -66,6 +68,9 @@ def main():
     items = sents[["id", "sentence"]].to_dict("records")
 
     if a.command == "predict":
+        if a.dest:
+            udir = Path(a.dest)
+            udir.mkdir(parents=True, exist_ok=True)
         srv = servers(cfg)
         for combo in a.combos:
             v, task, _ = combo.split("/")

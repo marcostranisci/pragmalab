@@ -173,8 +173,18 @@ def fname(prompt: str) -> str:
 def qwen_reference(spans: Path, prompt: str, ids: set[str], kind: str = "best") -> dict:
     """The GEPA setup's own test predictions (its task model; kind 'best': the fold prompts, 'seed': the seed
     prompt, the same for every setup of a task model) on the given sentences."""
-    if prompt == "seed" or prompt.endswith(":all"):
+    if prompt == "seed":
         return {}
+    if prompt.endswith(":all"):   # the 'all' prompt on the evaluation sentences, from LUMI (predict.py --dest)
+        f = spans / "external" / "eval" / "lumi" / f"{prompt.removesuffix(':all').replace('/', '__')}.jsonl"
+        if not f.exists():
+            return {}
+        preds = {}
+        for line in open(f):
+            r = json.loads(line)
+            if r["id"] in ids:
+                preds[r["id"]] = r["spans"]
+        return preds
     v, task, refl = prompt.split("/")
     preds = {}
     for f in sorted((spans / v / f"{task}__{refl}").glob("fold*/test_predictions.jsonl")):
@@ -244,6 +254,9 @@ def main():
     ap.add_argument("--candidates", nargs="*", default=[],
                     help="eval: restrict the selection to runs whose name contains one of these strings (e.g. "
                          "':all@' 'seed@' for the prompts as they are deployed)")
+    ap.add_argument("--deployed", action="store_true",
+                    help="eval: every optimised prompt as it is used on unseen sentences (its 'all' prompt, :all), "
+                         "and the selection only among those runs and the seed runs")
     ap.add_argument("--config")
     ap.add_argument("--tables_only", action="store_true",
                     help="eval: no requests, only the tables from the answers already saved (incomplete runs left out)")
@@ -255,6 +268,11 @@ def main():
     prompts = list(dict.fromkeys(a.prompts + (top_prompts(spans, a.top, "in_agreement") if a.top else [])))
     if not prompts:
         raise SystemExit("give --prompts and/or --top")
+    if a.deployed:
+        prompts = list(dict.fromkeys(p if p == "seed" or p.endswith(":all") else f"{p}:all" for p in prompts))
+        if "seed" not in prompts:
+            prompts.insert(0, "seed")
+        a.candidates = ["seed@", ":all@"]
     if a.tables_only and a.command != "eval":
         raise SystemExit("--tables_only is for eval")
     models = {} if a.tables_only else {m: External(m, ext) for m in a.models}
@@ -330,6 +348,9 @@ def main():
         base = p.removesuffix(":all")
         task = base.split("/")[1]
         ref = qwen_reference(spans, p, idset)
+        if p.endswith(":all") and 0 < len(ref) < len(idset):
+            print(f"   ({p}@{task}(LUMI): {len(ref)}/{len(idset)} predictions, left out of the tables)")
+            ref = {}
         if ref:
             runs[f"{p}@{task}(LUMI)"] = ref
             meta[f"{p}@{task}(LUMI)"] = {"model": task, "prompt": p, "n": len(ref)}
