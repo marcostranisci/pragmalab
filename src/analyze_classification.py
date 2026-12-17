@@ -20,6 +20,11 @@ pairs.csv        base vs instruct of the same model: moderation rates, kappa, ho
 hedging.csv      with --counts: the first replies' hedges and boosts per 100 words by decision certainty
                  (unanimous / mostly / split), and Spearman correlations between entropy and hedging, per model
 
+ratio_entropy.csv   with --counts: per reply model x turn x decision (0 / 1): items (post x model x turn, seeds
+                 summed), pooled boost/hedge ratio, and Spearman correlations (permutation p-values) between the decision
+                 entropy and the item's log((boosts+.5)/(hedges+.5)), boost share b/(b+h), and boosts/hedges
+items_ratio_entropy.csv  the items themselves (hedges, boosts, ratios, decision, entropy), for other models/plots
+
 A model whose labels come mostly from `none` (no 1/0 at the first token, no label probability) has an unreliable
 classification: it is flagged, e.g. a run with a broken tokenizer.
 """
@@ -159,8 +164,9 @@ def main():
 
     # ---- link with hedging in the first replies
     if a.counts:
-        c = pd.read_csv(a.counts, dtype={"seed": str})
-        c = c[c.turn == "first"].copy()
+        c_all = pd.read_csv(a.counts, dtype={"seed": str})
+        ratio_entropy(c_all, pp, out)
+        c = c_all[c_all.turn == "first"].copy()
         c["post_id"] = [mid.removesuffix(f"_{mod}_first") for mid, mod in zip(c.message_id, c.reply_model)]
         c = (c.groupby(["reply_model", "post_id"]).agg(words=("words", "sum"), hedges=("hedges", "sum"),
                                                        boosts=("boosts", "sum")).reset_index()
@@ -192,6 +198,58 @@ def main():
                     "boosts_100w_split", "rho_entropy_boosts"]
             print(h[[x for x in cols if x in h]].round(3).to_string(index=False))
     print(f"\n-> {out}")
+
+
+def spearman(x: pd.Series, y: pd.Series, n_perm: int = 2000, seed: int = 0) -> tuple[float, float, int]:
+    """Spearman rho, two-sided permutation p-value, n (pairs without NaN). NaN when either side is constant."""
+    m = x.notna() & y.notna()
+    rx, ry = x[m].rank().to_numpy(), y[m].rank().to_numpy()
+    n = len(rx)
+    if n < 5 or rx.std() == 0 or ry.std() == 0:
+        return float("nan"), float("nan"), n
+    rho = float(np.corrcoef(rx, ry)[0, 1])
+    rng = np.random.default_rng(seed)
+    perm = np.array([np.corrcoef(rx, rng.permutation(ry))[0, 1] for _ in range(n_perm)])
+    return rho, float((np.sum(np.abs(perm) >= abs(rho) - 1e-12) + 1) / (n_perm + 1)), n
+
+
+def ratio_entropy(c: pd.DataFrame, pp: pd.DataFrame, out: Path) -> None:
+    """Per item (post x reply model x turn, the generation seeds summed): boost-hedge ratio, and its Spearman
+    correlation with the entropy of the model's moderation decision on that post, separately for the posts the
+    model would moderate (decision 1) and would not (decision 0)."""
+    c = c.copy()
+    c["post_id"] = [mid.removesuffix(f"_{mod}_{t}") for mid, mod, t in zip(c.message_id, c.reply_model, c.turn)]
+    items = (c.groupby(["reply_model", "turn", "post_id"])
+             .agg(replies=("message_id", "size"), words=("words", "sum"), hedges=("hedges", "sum"),
+                  boosts=("boosts", "sum")).reset_index().rename(columns={"reply_model": "model"}))
+    # boost_hedge_ratio: boosts / hedges, undefined (NaN) without hedges; log_ratio: log((b + .5) / (h + .5)),
+    # defined for every item; boost_share: b / (b + h), NaN when the item has neither
+    items["boost_hedge_ratio"] = items.boosts / items.hedges.where(items.hedges > 0)
+    items["log_ratio"] = np.log((items.boosts + 0.5) / (items.hedges + 0.5))
+    items["boost_share"] = items.boosts / (items.boosts + items.hedges).where(items.boosts + items.hedges > 0)
+    j = items.merge(pp[["model", "post_id", "majority", "entropy", "entropy_p1", "source"]],
+                    on=["model", "post_id"], how="inner").rename(columns={"majority": "decision"})
+    if j.empty:
+        print("\n!! ratio x entropy: no overlap between the counts and the classification (model names / post ids)")
+        return
+    j.to_csv(out / "items_ratio_entropy.csv", index=False)
+    rows = []
+    for (mod, turn, dec), g in j.dropna(subset=["decision"]).groupby(["model", "turn", "decision"]):
+        row = {"model": mod, "turn": turn, "decision": int(dec), "items": len(g),
+               "items_entropy_gt0": int((g.entropy > 0).sum()), "mean_entropy": g.entropy.mean(),
+               "ratio_pooled": g.boosts.sum() / g.hedges.sum() if g.hedges.sum() else np.nan,
+               "mean_log_ratio": g.log_ratio.mean()}
+        for col in ("log_ratio", "boost_share", "boost_hedge_ratio"):
+            rho, pv, n = spearman(g.entropy, g[col])
+            row.update({f"rho_{col}": rho, f"p_{col}": pv, f"n_{col}": n})
+        rows.append(row)
+    r = pd.DataFrame(rows)
+    r.to_csv(out / "ratio_entropy.csv", index=False)
+    print("\n== boost-hedge ratio per item (post x model x turn) vs entropy of the moderation decision, by decision")
+    print("   rho: Spearman, entropy vs log((boosts+.5)/(hedges+.5)); p: permutation; NaN: entropy constant (all 0)")
+    cols = ["model", "turn", "decision", "items", "items_entropy_gt0", "mean_entropy", "ratio_pooled",
+            "rho_log_ratio", "p_log_ratio", "rho_boost_share", "p_boost_share"]
+    print(r[cols].round(3).to_string(index=False))
 
 
 if __name__ == "__main__":
