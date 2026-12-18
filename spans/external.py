@@ -257,6 +257,7 @@ def main():
     ap.add_argument("--deployed", action="store_true",
                     help="eval: every optimised prompt as it is used on unseen sentences (its 'all' prompt, :all), "
                          "and the selection only among those runs and the seed runs")
+    ap.add_argument("--workers", type=int, help="parallel requests per model (default: external.workers, 8)")
     ap.add_argument("--no_lumi", action="store_true",
                     help="eval: leave out the LUMI predictions (...(LUMI) runs): only the OpenRouter runs")
     ap.add_argument("--config")
@@ -266,6 +267,8 @@ def main():
     a = ap.parse_intermixed_args()
     cfg = load_config(a.config)
     ext = cfg["external"]
+    if a.workers:
+        ext["workers"] = a.workers
     spans = Path(a.spans)
     prompts = list(dict.fromkeys(a.prompts + (top_prompts(spans, a.top, "in_agreement") if a.top else [])))
     if not prompts:
